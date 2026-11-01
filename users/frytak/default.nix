@@ -241,7 +241,7 @@ recursiveMerge [{
             blender
             unstable.lmstudio
             unstable.ollama-cuda
-            unstable.osu-lazer
+            #unstable.osu-lazer
         ];
 
         services.wayvnc = {
