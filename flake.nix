@@ -32,7 +32,7 @@
         };
 
         delta-solver = {
-            url = "git+file:///home/frytak/ProgrammingProjects/DeltaSolver";
+            url = "github:Frytak/DeltaSolverMCP";
             inputs.nixpkgs.follows = "nixpkgs";
         };
     };
