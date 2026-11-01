@@ -25,17 +25,17 @@
         "rust-overlay": "rust-overlay"
       },
       "locked": {
-        "lastModified": 1793473802,
-        "narHash": "sha256-2Y/y+D6umb/LJHoasbTUo7Ev1gw89Sp9TFrk2oBq28M=",
+        "lastModified": 1793562992,
+        "narHash": "sha256-11tFYRusVoCCovmr0AlhZyED9AUNz+OPKsvm6gzKQiE=",
         "ref": "refs/heads/main",
-        "rev": "42b576d728bfc2b9c23ef641f9694f4aae2c34e5",
+        "rev": "bfa65d7a15d708d0c87b8c700f997353664d9161",
         "revCount": 1,
         "type": "git",
-        "url": "ssh://git@github.com/Frytak/DeltaSolverMCP"
+        "url": "file:///home/frytak/ProgrammingProjects/DeltaSolverMCP"
       },
       "original": {
         "type": "git",
-        "url": "ssh://git@github.com/Frytak/DeltaSolverMCP"
+        "url": "file:///home/frytak/ProgrammingProjects/DeltaSolverMCP"
       }
     },
     "firefox-addons": {
