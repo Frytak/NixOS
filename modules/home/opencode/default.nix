@@ -13,7 +13,7 @@ let
     };
 
     # Helper to ensure OpenCode always enables native tool_call streaming for local models
-    mkModel = { name, reasoning ? false, attachment ? false, customLimit ? limit }: {
+    mkModel = { name, reasoning ? true, attachment ? true, customLimit ? limit }: {
         inherit name reasoning attachment;
         tool_call = true;
         temperature = true;
