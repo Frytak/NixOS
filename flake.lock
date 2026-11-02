@@ -25,10 +25,10 @@
         "rust-overlay": "rust-overlay"
       },
       "locked": {
-        "lastModified": 1793640161,
-        "narHash": "sha256-Dr1vHxcSGJLGz85QesHlzKpMn3kD85CqgpLWKJnPpCY=",
+        "lastModified": 1793642930,
+        "narHash": "sha256-j7hVdvWsTlORV5VnqN/SqdYlTFzJLVf8jMKcP1BnfHY=",
         "ref": "refs/heads/main",
-        "rev": "92f6c99fb560cb8d8e519b97ce6bf83279177e0b",
+        "rev": "8f1bce18935ea4209b1565627fe0a063740fc366",
         "revCount": 1,
         "type": "git",
         "url": "file:///home/frytak/ProgrammingProjects/DeltaSolverMCP"
