@@ -77,3 +77,12 @@ journalctl -u ollama | grep "inference compute"   # should say library=CUDA
 ollama ps                                          # should show GPU, not 100% CPU
 journalctl -k | grep Xid                           # should be empty after resume
 ```
+
+
+
+coding medium: qwen3.5:9b
+Coding large: qwen3.6:35b-a3b
+General small: huihui_ai/qwen3-abliterated:4b
+General medium: huihui_ai/qwen3.5-abliterated:9b
+General large: huihui_ai Qwen 3.6 Abliterated 27B
+Speech + vision: Qwen2.5-Omni-7B

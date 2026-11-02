@@ -22,7 +22,20 @@ in
             package = pkgs.unstable.ollama-cuda;
             host = "127.0.0.1";
             port = 11434;
-            environmentVariables.OLLAMA_CONTEXT_LENGTH = moduleConfig.contextLength;
+            environmentVariables = {
+                OLLAMA_CONTEXT_LENGTH = moduleConfig.contextLength;
+
+                # Essential for 8GB VRAM on RTX 3070 Ti:
+                # Enables Flash Attention & halves KV cache VRAM usage
+                OLLAMA_FLASH_ATTENTION = "1";
+                OLLAMA_KV_CACHE_TYPE = "q8_0";
+
+                # Prevents OpenCode's background title-generator from loading a second
+                # model or allocating a duplicate 64k KV cache in your 8GB VRAM
+                OLLAMA_MAX_LOADED_MODELS = "1";
+                OLLAMA_NUM_PARALLEL = "1";
+                OLLAMA_KEEP_ALIVE = "15m";
+            };
         };
 
         systemd.services.ollama = {
