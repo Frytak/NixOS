@@ -37,7 +37,7 @@ in
                 uv
                 nodejs_22
                 nixd
-                nixfmt-rfc-style
+                nixfmt
                 statix
                 manix
                 nix-search-cli
