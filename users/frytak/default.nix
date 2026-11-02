@@ -115,6 +115,9 @@ recursiveMerge [{
         unstable.opencode-desktop
         wireguard-tools
         proton-vpn
+
+        (writeShellScriptBin "stay-awake"
+            (builtins.readFile ../../scripts/stay-awake.sh))
     ];
 
     modules.home = {
