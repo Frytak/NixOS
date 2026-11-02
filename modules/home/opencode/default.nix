@@ -25,7 +25,6 @@ in
             extraPackages = [ pkgs.jq ];
 
             settings.share = "disabled";
-            settings.update = "disable";
 
             settings.provider = {
                 ollama = {
