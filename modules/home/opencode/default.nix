@@ -110,21 +110,29 @@ in
                     # NixOS packages, options, and Home Manager search
                     nixos = {
                         type = "local";
-                        command = [ "uvx" "mcp-nixos" ];
+                        command = [ "${pkgs.unstable.mcp-nixos}/bin/mcp-nixos" ];
                         enabled = true;
                     };
 
                     # Web search & page scraping without API keys
                     ddg-search = {
                         type = "local";
-                        command = [ "uvx" "duckduckgo-mcp-server" ];
+                        command = [
+                            "${pkgs.unstable.playwright-mcp}/bin/mcp-server-playwright"
+                            "--headless"
+                        ];
                         enabled = true;
                     };
 
                     # Headless browser automation
                     playwright = {
                         type = "local";
-                        command = [ "npx" "-y" "@playwright/mcp@latest" "--headless" ];
+                        command = [
+                            "${pkgs.uv}/bin/uvx"
+                            "--python"
+                            "${pkgs.python312}/bin/python3"
+                            "duckduckgo-mcp-server"
+                        ];
                         enabled = true;
                     };
                 };
