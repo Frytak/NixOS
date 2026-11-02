@@ -31,7 +31,7 @@
         hl.monitor({ output = "eDP-1", mode = "1920x1080@60", position = "0x0", scale = 1, })
 
         local monitor_workspace_rules = {
-            ["eDP-1"] = { "name:1", "name:2", "name:3", "name:4", "name:5", "name:6" },
+            ["eDP-1"] = { "1", "2", "3", "4", "5", "6" },
         }
 
         for monitor, workspaces in pairs(monitor_workspace_rules) do
