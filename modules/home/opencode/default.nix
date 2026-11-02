@@ -34,6 +34,8 @@ in
                 jq
                 ripgrep
                 fd
+                uv
+                nodejs_22
                 nixd
                 nixfmt-rfc-style
                 statix
@@ -49,22 +51,18 @@ in
                 share = "disabled";
 
                 provider = {
-                    ollama = {
+                    ollama-code = {
                         npm = "@ai-sdk/openai-compatible";
                         name = "Ollama (coding)";
                         options.baseURL = ollamaUrl;
                         models = {
-                            "qwen3:4b" = {
-                                name = "Qwen3 4B (local, fast)";
-                                inherit limit;
+                            "qwen3.5:9b" = mkModel {
+                                name = "Qwen3.5 9B (local)";
                             };
-                            "qwen2.5-coder:7b" = {
-                                name = "Qwen2.5-Coder 7B (local)";
-                                inherit limit;
-                            };
-                            "gpt-oss:20b" = {
-                                name = "GPT-OSS 20B (local)";
-                                inherit limit;
+
+                            "qwen3.6:35b-a3b" = mkModel {
+                                name = "Qwen3.6 35B A3B (local)";
+                                customLimit = { context = 65536; output = 16384; };
                             };
                         };
                     };
@@ -73,15 +71,29 @@ in
                         npm = "@ai-sdk/openai-compatible";
                         name = "Ollama (uncensored)";
                         options.baseURL = ollamaUrl;
+
                         models = {
-                            "dolphin3:8b" = {
-                                name = "Dolphin 3 8B (local, uncensored)";
-                                inherit limit;
+                            "huihui_ai/qwen3-abliterated:4b" = mkModel {
+                                name = "Qwen3 Abliterated 4B (local)";
                             };
-                            "huihui_ai/gpt-oss-abliterated:20b" = {
-                                name = "GPT-OSS 20B abliterated (local, uncensored)";
-                                inherit limit;
+
+                            "huihui_ai/qwen3.5-abliterated:9b" = mkModel {
+                                name = "Qwen3.5 Abliterated 9B (local)";
                             };
+
+                            "huihui_ai/qwen3.6-abliterated:27b" = mkModel {
+                                name = "Qwen3.6 Abliterated 27B (local)";
+                            };
+                        };
+                    };
+                };
+
+                lsp = {
+                    nixd = {
+                        command = [ "nixd" ];
+                        extensions = [ ".nix" ];
+                        initialization = {
+                            formatting.command = [ "nixfmt" ];
                         };
                     };
                 };
