@@ -69,13 +69,8 @@
 
     security.polkit.enable = true;
 
-    # Suspend after 30 minutes of inactivity, then hibernate 30 minutes later.
-    services.logind.settings.Login = {
-        IdleAction = "suspend-then-hibernate";
-        IdleActionSec = "30min";
-    };
-
-    systemd.sleep.settings.Sleep.HibernateDelaySec = "30min";
+    # Hibernate 15 min after suspend: idle suspend at 15 min -> hibernate at 30 min.
+    systemd.sleep.settings.Sleep.HibernateDelaySec = "15min";
 
     # Wake on WLAN
     systemd.services.wowlan = {

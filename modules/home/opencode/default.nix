@@ -22,6 +22,10 @@ in
         programs.opencode = {
             enable = true;
             package = pkgs.unstable.opencode;
+            extraPackages = [ pkgs.jq ];
+
+            settings.share = "disabled";
+            settings.update = "disable";
 
             settings.provider = {
                 ollama = {
