@@ -142,7 +142,7 @@ in
                 delta-solver = ''
                     ---
                     name: Delta Solver
-                    description: Use the `deltasolver` MCP for giving information about assignments from Delta PK, and solving them
+                    description: Required when using the deltasolver MCP, calling get_action_events, get_course_events, or managing and solving Delta PK assignments.
                     ---
 
                     ## Workflow
