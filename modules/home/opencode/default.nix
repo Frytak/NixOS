@@ -20,7 +20,9 @@ pdfVisionMcp = pkgs.writers.writePython3Bin "pdf-vision-mcp" {
     import fitz
     from mcp.server.fastmcp import FastMCP
 
+
     mcp = FastMCP("pdf-vision")
+
 
     @mcp.tool()
     def render_pdf_pages(pdf_path: str, pages: list[int], dpi: int = 150) -> list[str]:
@@ -35,6 +37,7 @@ pdfVisionMcp = pkgs.writers.writePython3Bin "pdf-vision-mcp" {
                 pix.save(out_file)
                 out_paths.append(out_file)
         return out_paths
+
 
     if __name__ == "__main__":
         mcp.run()
