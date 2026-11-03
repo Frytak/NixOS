@@ -137,6 +137,30 @@ in
                     };
                 };
             };
+
+            skills = {
+                delta-solver = ''
+                    ---
+                    name: Delta Solver
+                    description: Use the `deltasolver` MCP for giving information about assignments from Delta PK, and solving them
+                    ---
+
+                    ## Workflow
+                    You work in two stages:
+                    - Information (plan) - you answer questions about upcoming assignments or already completed ones
+                    - Solving (build) - you solve assignments that the user asked for
+
+                    ### Information stage (plan)
+                    If the user asks for the upcoming assignments you should use the `get_action_events`, which will return events that require action from the user, so usually assignments that are not yet completed.
+                    If the user wants to see events that he already completed (for example to make you check if they are correct) you first need to get the user courses with `get_user_courses`. Then you can get assignments from specified courses using `get_events`. After that use `get_assignment` to fetch more information about the assignments and `get_submissions` to get information about user submissions.
+
+                    #### Displaying a list of assignments
+                    You should present a list of assignments in a table with a `title`, `deadline`, and other relevant information. Sort the data by importance, usually it will be the `deadline`.
+
+                    ### Solving stage (build)
+                    TODO: the MCP is not yet ready. You can only plan
+                '';
+            };
         };
     };
 }
