@@ -12,6 +12,34 @@ let
         output = 8192;
     };
 
+pdfVisionMcp = pkgs.writers.writePython3Bin "pdf-vision-mcp" {
+    libraries = with pkgs.python312Packages; [ pymupdf mcp ];
+    flakeIgnore = [ "E501" ];
+  } ''
+    import os
+    import fitz
+    from mcp.server.fastmcp import FastMCP
+
+    mcp = FastMCP("pdf-vision")
+
+    @mcp.tool()
+    def render_pdf_pages(pdf_path: str, pages: list[int], dpi: int = 150) -> list[str]:
+        """Render 1-indexed PDF pages to PNG files so you can inspect charts, tables, or scans with the 'read' tool."""
+        doc = fitz.open(os.path.expanduser(pdf_path))
+        out_paths = []
+        base = os.path.splitext(os.path.basename(pdf_path))[0]
+        for p in pages:
+            if 1 <= p <= len(doc):
+                pix = doc[p - 1].get_pixmap(dpi=dpi)
+                out_file = f"/tmp/{base}_page_{p}.png"
+                pix.save(out_file)
+                out_paths.append(out_file)
+        return out_paths
+
+    if __name__ == "__main__":
+        mcp.run()
+  '';
+
     # Helper to ensure OpenCode always enables native tool_call streaming for local models
     mkModel = { name, reasoning ? true, attachment ? true, customLimit ? limit }: {
         inherit name reasoning attachment;
@@ -114,12 +142,34 @@ in
                         enabled = true;
                     };
 
+                    # PDF Reader MCP Server
+                    pdf-reader = {
+                        type = "local";
+                        command = [
+                            "${pkgs.nodejs}/bin/npx"
+                            "-y"
+                            "@fabriqa.ai/pdf-reader-mcp"
+                        ];
+                        environment.PATH = "${pkgs.nodejs}/bin";
+                        enabled = true;
+                    };
+
+                    # Render specific PDF pages to PNG for Gemma Vision
+                    pdf-vision = {
+                        type = "local";
+                        command = [ "${pdfVisionMcp}/bin/pdf-vision-mcp" ];
+                        enabled = true;
+                    };
+
                     # Web search & page scraping without API keys
                     ddg-search = {
                         type = "local";
                         command = [
-                            "${pkgs.unstable.playwright-mcp}/bin/mcp-server-playwright"
-                            "--headless"
+                            "${pkgs.uv}/bin/uvx"
+                            "--no-managed-python"
+                            "--python"
+                            "${pkgs.python312}/bin/python3"
+                            "duckduckgo-mcp-server"
                         ];
                         enabled = true;
                     };
@@ -128,10 +178,13 @@ in
                     playwright = {
                         type = "local";
                         command = [
-                            "${pkgs.uv}/bin/uvx"
-                            "--python"
-                            "${pkgs.python312}/bin/python3"
-                            "duckduckgo-mcp-server"
+                            "${pkgs.unstable.playwright-mcp}/bin/mcp-server-playwright"
+                            "--headless"
+                            "--browser"
+                            "chromium"
+                            "--executable-path"
+                            "${pkgs.chromium}/bin/chromium"
+                            "--no-sandbox"
                         ];
                         enabled = true;
                     };
