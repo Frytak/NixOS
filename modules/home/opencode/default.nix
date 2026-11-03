@@ -87,6 +87,32 @@ in
                 share = "disabled";
 
                 provider = {
+                    "litellm" = {
+                        "npm" = "@ai-sdk/openai-compatible";
+                        "name" = "LiteLLM";
+                        "options" = {
+                            "baseURL" = "https://llm.ai.e-infra.cz/v1";
+                        };
+
+                        "models" = {
+                            "agentic" = {
+                                "name" = "agentic";
+                            };
+                            "mini" = {
+                            "name" = "mini";
+                            };
+                            "glm" = {
+                            "name"= "glm";
+                            };
+                            "coder"= {
+                            "name"= "coder";
+                            };
+                            "thinker"= {
+                            "name"= "thinker";
+                            };
+                        };
+                    };
+
                     ollama-code = {
                         npm = "@ai-sdk/openai-compatible";
                         name = "Ollama (coding)";
