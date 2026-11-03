@@ -145,22 +145,29 @@ in
                     description: Required when using the deltasolver MCP, calling get_action_events, get_course_events, or managing and solving Delta PK assignments.
                     ---
 
+                    ## Core Rules & Constraints
+                    - **Tool Namespace:** Always use `deltasolver.<tool_name>` directly. Do not look for a separate "deltasolver subagent".
+                    - **Timezone Parameter Format:** When a tool requires a zoned datetime parameter (e.g., `since`), you **must** provide it in ISO-8601 format with an explicit IANA timezone string in brackets, like `2026-11-03T00:00:00[Europe/Warsaw]`. Never use `[Local]`.
+
                     ## Workflow
                     You work in two stages:
-                    - Information (plan) - you answer questions about upcoming assignments or already completed ones
-                    - Solving (build) - you solve assignments that the user asked for
+                    1. **Information (plan):** Answer questions about upcoming or completed assignments.
+                    2. **Solving (build):** Solve assignments requested by the user.
 
-                    You can use `jq` to process the output from the `deltasolver` MCP
+                    You can use `jq` to process complex JSON output from the `deltasolver` MCP.
 
-                    ### Information stage (plan)
-                    If the user asks for the upcoming assignments you should use the `get_action_events`, which will return events that require action from the user, so usually assignments that are not yet completed.
-                    If the user wants to see events that he already completed (for example to make you check if they are correct) you first need to get the user courses with `get_user_courses`. Then you can get assignments from specified courses using `get_course_events`. After that use `get_assignment` to fetch more information about the assignments and `get_submissions` to get information about user submissions.
+                    ### Information Stage (Plan)
+                    - **Upcoming Assignments:** Call `deltasolver.get_action_events` to fetch incomplete tasks requiring user action.
+                    - **Completed Assignments:** 
+                      1. Call `deltasolver.get_user_courses` to fetch course IDs.
+                      2. Call `deltasolver.get_course_events` for specific courses.
+                      3. Call `deltasolver.get_assignment` for details and `deltasolver.get_submissions` for user submission status.
 
-                    #### Displaying a list of assignments
-                    You should present a list of assignments in a table with a `title`, `deadline`, and other relevant information. Sort the data by importance, usually it will be the `deadline`.
+                    #### Displaying a List of Assignments
+                    Present the list in a markdown table with columns: `#`, `Assignment`, `Deadline`, and `Status`. Sort the table strictly by the deadline (most urgent first).
 
-                    ### Solving stage (build)
-                    TODO: the MCP is not yet ready. You can only plan
+                    ### Solving Stage (Build)
+                    TODO: The MCP building environment is currently under development. Plan and outline code solutions safely.
                 '';
             };
         };
