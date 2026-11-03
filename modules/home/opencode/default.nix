@@ -13,11 +13,16 @@ let
     };
 
 pdfVisionMcp = pkgs.writers.writePython3Bin "pdf-vision-mcp" {
-    libraries = with pkgs.python312Packages; [ pymupdf mcp ];
+    libraries = with pkgs.python3Packages; [ pymupdf mcp ];
     flakeIgnore = [ "E501" ];
   } ''
     import os
-    import fitz
+
+    try:
+        import pymupdf as fitz
+    except ImportError:
+        import fitz
+
     from mcp.server.fastmcp import FastMCP
 
 
@@ -153,7 +158,7 @@ in
                             "-y"
                             "@fabriqa.ai/pdf-reader-mcp"
                         ];
-                        environment.PATH = "${pkgs.nodejs}/bin";
+                        environment.PATH = "${pkgs.nodejs}/bin:${pkgs.bash}/bin:${pkgs.coreutils}/bin";
                         enabled = true;
                     };
 
@@ -181,7 +186,7 @@ in
                     playwright = {
                         type = "local";
                         command = [
-                            "${pkgs.unstable.playwright-mcp}/bin/mcp-server-playwright"
+                            "${pkgs.unstable.playwright-mcp}/bin/playwright-mcp"
                             "--headless"
                             "--browser"
                             "chromium"
