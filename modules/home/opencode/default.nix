@@ -44,6 +44,19 @@ in
                     };
                 };
 
+            "ollama-torus"= {
+                  "npm"= "@ai-sdk/openai-compatible";
+                  "name"= "Ollama (Remote Torus)";
+                  "options"= {
+                    "baseURL"= "http://localhost:11434/v1";
+                  };
+                  "models"= {
+                    "gemma4"= {
+                      "name"= "gemma4";
+                    };
+                  };
+                };
+
                 "ollama-chat" = {
                     npm = "@ai-sdk/openai-compatible";
                     name = "Ollama (uncensored)";
