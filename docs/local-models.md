@@ -84,5 +84,5 @@ coding medium: qwen3.5:9b
 Coding large: qwen3.6:35b-a3b
 General small: huihui_ai/qwen3-abliterated:4b
 General medium: huihui_ai/qwen3.5-abliterated:9b
-General large: huihui_ai Qwen 3.6 Abliterated 27B
+General large: huihui_ai/qwen3.6-abliterated:27b
 Speech + vision: Qwen2.5-Omni-7B
