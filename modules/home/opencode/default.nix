@@ -98,6 +98,11 @@ in
                       "name"= "Gemma4 31B";
                     };
                   };
+                  "models"= {
+                    "qwen3.8-fixed"= {
+                      "name"= "Qwen 3.8 27B";
+                    };
+                  };
                 };
 
                     "litellm" = {
