@@ -74,13 +74,13 @@ in
                 };
             };
 
-            settings.mcp.deltasolver = {
-                type = "local";
-                command = [ "${deltaSolver}/bin/delta_solver" ];
-                enabled = true;
-                environment.DELTA_TOKEN = "{file:~/.config/delta/token}";
-                timeout = 60000;
-            };
+            #settings.mcp.deltasolver = {
+            #    type = "local";
+            #    command = [ "${deltaSolver}/bin/delta_solver" ];
+            #    enabled = true;
+            #    environment.DELTA_TOKEN = "{file:~/.config/delta/token}";
+            #    timeout = 60000;
+            #};
         };
     };
 }
