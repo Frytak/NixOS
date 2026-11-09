@@ -8,6 +8,14 @@
 
     system.stateVersion = "26.05";
 
+    programs.steam = {
+        enable = true;
+        gamescopeSession.enable = true;
+        protontricks.enable = true;
+        remotePlay.openFirewall = true;
+        dedicatedServer.openFirewall = true;
+    };
+
     # Enable default system configuration
     modules.system = {
         boot_loader.enable = true;
