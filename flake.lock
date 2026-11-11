@@ -146,11 +146,11 @@
         "nixvim": "nixvim"
       },
       "locked": {
-        "lastModified": 1791195365,
-        "narHash": "sha256-ym6pvH7UQuIYgZwtQ3mohoMoDKtF/0B160SlIcon4DI=",
+        "lastModified": 1794402490,
+        "narHash": "sha256-rU9bwpV6HwK4k3izmzw5IWbFCLjXZJ3qGSmPVb+/9uI=",
         "owner": "Frytak",
         "repo": "NixvimConfig",
-        "rev": "3f4eedd64dfd73bd49103d81996d3e9ef1cf2581",
+        "rev": "a8864acb5f49e47959d173f4b42f9ba9fea196a5",
         "type": "github"
       },
       "original": {

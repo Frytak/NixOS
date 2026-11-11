@@ -164,6 +164,22 @@ recursiveMerge [{
                     match = { initial_class = "org.telegram.desktop" },
                     workspace = "special:8 silent",
                 })
+
+                -- rnvimr/ranger image previews (ueberzugpp) are separate xdg
+                -- toplevels. Keep them floating, unfocusable and without
+                -- decorations so they do not tile, steal focus or flash.
+                hl.window_rule({
+                    name = "ueberzugpp-preview",
+                    match = { class = "ueberzugpp_.*" },
+                    float = true,
+                    no_focus = true,
+                    no_initial_focus = true,
+                    no_follow_mouse = true,
+                    no_anim = true,
+                    no_shadow = true,
+                    border_size = 0,
+                    rounding = 0,
+                })
             '';
         };
 
