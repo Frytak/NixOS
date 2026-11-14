@@ -98,7 +98,9 @@ recursiveMerge [{
         telegram-desktop
         v4l-utils
         coppwr
-        prismlauncher
+        (prismlauncher.override {
+            additionalLibs = [ libxkbcommon libdecor ];
+        })
         nautilus
         android-studio
         inkscape
