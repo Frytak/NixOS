@@ -16,9 +16,23 @@ in
             experimental-features = [ "nix-command" "flakes" ];
 
             # Be resilient but do not hang forever on a flaky/slow connection.
-            connect-timeout = 5;
-            download-attempts = 3;
+            connect-timeout = 15;
+            download-attempts = 6;
             fallback = true;
+
+            # HTTP/2 multiplexes every substituter download onto a *single*
+            # TCP connection per host. cache.nixos.org is served by Fastly, and
+            # when the ISP<->Fastly path gets lossy/congested (observed: 0.3
+            # MB/s single-flow vs 6-9 MB/s to Cloudflare/CloudFront on the same
+            # link) that one flow collapses and every download stalls at 0 B/s.
+            # Plain HTTP/1.1 gives each path its own connection, so slow objects
+            # only slow themselves down.
+            http2 = false;
+            http-connections = 50;
+
+            # 300s is fine for the daemon but a slow-but-alive mirror can take
+            # longer than that for a single large nar; retry instead of giving up.
+            stalled-download-timeout = 600;
 
             # cache.nixos.org plus the Cachix caches used by our flake inputs,
             # so source-built packages (hyprland, nixvim, noctalia, vicinae,
