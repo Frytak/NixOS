@@ -25,6 +25,8 @@
         localNetworkGameTransfers.openFirewall = true;
     };
 
+    services.cloudflare-warp.enable = true;
+
     services.resolved.enable = true;
     networking.nameservers = [ "1.1.1.1" "1.0.0.1" ];
     networking.networkmanager.dns = "systemd-resolved";
