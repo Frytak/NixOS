@@ -23,8 +23,8 @@
         hl.monitor({ output = "HDMI-A-1", mode = "1920x1080@60", position = "1920x0", scale = 1, })
 
         local monitor_workspace_rules = {
-            ["HDMI-A-1"] = { "name:1", "name:2", "name:3" },
-            ["HDMI-A-2"] = { "name:4", "name:5", "name:6" },
+            ["HDMI-A-1"] = { "1", "2", "3" },
+            ["HDMI-A-2"] = { "4", "5", "6" },
         }
 
         for monitor, workspaces in pairs(monitor_workspace_rules) do
@@ -39,7 +39,7 @@
         end
 
         hl.on("hyprland.start", function() 
-            hl.exec_cmd("[workspace name:4 silent] uwsm app -- nvidia-offload firefox")
+            hl.exec_cmd("[workspace 4 silent] uwsm app -- nvidia-offload firefox")
         end)
     '';
 }

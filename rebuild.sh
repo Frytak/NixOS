@@ -22,7 +22,17 @@ fi
 
 echo -e "${GREEN}[Rebuilding NixOS configuration for ${HOST}]${NC}"
 
-if nh os switch . -H "${HOST}"; then
+if [[ "${NO_INHIBIT:-0}" == "1" ]]; then
+    BUILD_CMD=(nh os switch . -H "${HOST}")
+else
+    BUILD_CMD=(systemd-inhibit --what=sleep:idle \
+        --who="NixOS rebuild" \
+        --why="Long NixOS rebuild for ${HOST}" \
+        --mode=block \
+        nh os switch . -H "${HOST}")
+fi
+
+if "${BUILD_CMD[@]}"; then
     echo -e "${GREEN}[System rebuilt successfully]${NC}"
 else
     echo -e "${RED}[System rebuild failed]${NC}"

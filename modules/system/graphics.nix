@@ -49,8 +49,9 @@ in
         hardware.nvidia = {
             package = config.boot.kernelPackages.nvidiaPackages.production;
             modesetting.enable = true;
-            powerManagement.enable = false;
+            powerManagement.enable = true;
             powerManagement.finegrained = false;
+            nvidiaPersistenced = true;
             open = true;
             nvidiaSettings = true;
 

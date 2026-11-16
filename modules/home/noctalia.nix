@@ -63,6 +63,24 @@ in
                     type = "google";
                     name = "Frytak";
                 };
+
+                shell.session.power.suspend = "systemctl suspend-then-hibernate";
+
+                idle = {
+                    pre_action_fade_seconds = 0;
+                    behavior = {
+                        "screen-off" = {
+                            enabled = true;
+                            timeout = 600;
+                            action = "screen_off";
+                        };
+                        suspend-then-hibernate = {
+                            enabled = true;
+                            timeout = 900;
+                            action = "lock_and_suspend";
+                        };
+                    };
+                };
             };
         };
 

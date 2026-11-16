@@ -98,7 +98,9 @@ recursiveMerge [{
         telegram-desktop
         v4l-utils
         coppwr
-        prismlauncher
+        (prismlauncher.override {
+            additionalLibs = [ libxkbcommon libdecor ];
+        })
         nautilus
         android-studio
         inkscape
@@ -116,6 +118,9 @@ recursiveMerge [{
         wireguard-tools
         proton-vpn
         unstable.antigravity-cli
+
+        (writeShellScriptBin "stay-awake"
+            (builtins.readFile ../../scripts/stay-awake.sh))
     ];
 
     modules.home = {
@@ -258,7 +263,7 @@ recursiveMerge [{
             blender
             unstable.lmstudio
             unstable.ollama-cuda
-            unstable.osu-lazer
+            #unstable.osu-lazer
         ];
 
         services.wayvnc = {

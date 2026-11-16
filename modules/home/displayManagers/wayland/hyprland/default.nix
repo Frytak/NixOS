@@ -114,19 +114,19 @@ in
                 
                 -- Regular workspaces mapping
                 local ws_keys = {
-                    { key = "1", code = "87" }, { key = "2", code = "88" },
-                    { key = "3", code = "89" }, { key = "4", code = "83" },
-                    { key = "5", code = "84" }, { key = "6", code = "85" },
+                    { key = "1", code = "87", id = 1 }, { key = "2", code = "88", id = 2 },
+                    { key = "3", code = "89", id = 3 }, { key = "4", code = "83", id = 4 },
+                    { key = "5", code = "84", id = 5 }, { key = "6", code = "85", id = 6 },
                 }
 
                 for _, ws in ipairs(ws_keys) do
                     -- Focus
-                    hl.bind(mod .. " + " .. ws.key, hl.dsp.focus({ workspace = "name:" .. ws.key }))
-                    hl.bind(mod .. " + code:" .. ws.code, hl.dsp.focus({ workspace = "name:" .. ws.key }))
+                    hl.bind(mod .. " + " .. ws.key, hl.dsp.focus({ workspace = ws.id }))
+                    hl.bind(mod .. " + code:" .. ws.code, hl.dsp.focus({ workspace = ws.id }))
 
                     -- Move
-                    hl.bind(mod .. " + SHIFT + " .. ws.key, hl.dsp.window.move({ workspace = "name:" .. ws.key }))
-                    hl.bind(mod .. " + SHIFT + code:" .. ws.code, hl.dsp.window.move({ workspace = "name:" .. ws.key }))
+                    hl.bind(mod .. " + SHIFT + " .. ws.key, hl.dsp.window.move({ workspace = ws.id }))
+                    hl.bind(mod .. " + SHIFT + code:" .. ws.code, hl.dsp.window.move({ workspace = ws.id }))
                 end
 
                 -- Special workspace rules

@@ -60,3 +60,29 @@ opencode's model entries match it. On 8 GB VRAM the KV cache grows with context;
 
 The GPU is a PRIME-offloaded RTX 3070 Ti (8 GB); larger models spill to system RAM
 (32 GB) via expert-offload, which is slower but usable.
+
+## GPU / hibernation
+
+NVIDIA power management is enabled (`hardware.nvidia.powerManagement.enable`) and
+Ollama is restarted automatically after resume/hibernate so it re-probes the GPU.
+Without this, hibernation corrupts the GPU's UVM state and CUDA stays broken until a
+reboot even though `nvidia-smi` still works; Ollama then silently falls back to CPU
+(`ollama ps` shows `100% CPU`).
+
+After a rebuild that updates the NVIDIA driver, reboot before expecting CUDA to work:
+userspace CUDA libraries cannot talk to the still-loaded old kernel module. Check with:
+
+```
+journalctl -u ollama | grep "inference compute"   # should say library=CUDA
+ollama ps                                          # should show GPU, not 100% CPU
+journalctl -k | grep Xid                           # should be empty after resume
+```
+
+
+
+coding medium: qwen3.5:9b
+Coding large: qwen3.6:35b-a3b
+General small: huihui_ai/qwen3-abliterated:4b
+General medium: huihui_ai/qwen3.5-abliterated:9b
+General large: huihui_ai/qwen3.6-abliterated:27b
+Speech + vision: Qwen2.5-Omni-7B
