@@ -115,7 +115,7 @@ recursiveMerge [{
         unstable.opencode-desktop
         wireguard-tools
         proton-vpn
-        unstable.antigravity
+        unstable.antigravity-cli
     ];
 
     modules.home = {
