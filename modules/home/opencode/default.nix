@@ -223,52 +223,52 @@ in
                         enabled = true;
                     };
 
-                    # PDF Reader MCP Server
-                    pdf-reader = {
-                        type = "local";
-                        command = [
-                            "${pkgs.nodejs}/bin/npx"
-                            "-y"
-                            "@fabriqa.ai/pdf-reader-mcp"
-                        ];
-                        environment.PATH = "${pkgs.nodejs}/bin:${pkgs.bash}/bin:${pkgs.coreutils}/bin";
-                        enabled = true;
-                    };
+                    ## PDF Reader MCP Server
+                    #pdf-reader = {
+                    #    type = "local";
+                    #    command = [
+                    #        "${pkgs.nodejs}/bin/npx"
+                    #        "-y"
+                    #        "@fabriqa.ai/pdf-reader-mcp"
+                    #    ];
+                    #    environment.PATH = "${pkgs.nodejs}/bin:${pkgs.bash}/bin:${pkgs.coreutils}/bin";
+                    #    enabled = true;
+                    #};
 
-                    # Render specific PDF pages to PNG for Gemma Vision
-                    pdf-vision = {
-                        type = "local";
-                        command = [ "${pdfVisionMcp}/bin/pdf-vision-mcp" ];
-                        enabled = true;
-                    };
+                    ## Render specific PDF pages to PNG for Gemma Vision
+                    #pdf-vision = {
+                    #    type = "local";
+                    #    command = [ "${pdfVisionMcp}/bin/pdf-vision-mcp" ];
+                    #    enabled = true;
+                    #};
 
-                    # Web search & page scraping without API keys
-                    ddg-search = {
-                        type = "local";
-                        command = [
-                            "${pkgs.uv}/bin/uvx"
-                            "--no-managed-python"
-                            "--python"
-                            "${pkgs.python312}/bin/python3"
-                            "duckduckgo-mcp-server"
-                        ];
-                        enabled = true;
-                    };
+                    ## Web search & page scraping without API keys
+                    #ddg-search = {
+                    #    type = "local";
+                    #    command = [
+                    #        "${pkgs.uv}/bin/uvx"
+                    #        "--no-managed-python"
+                    #        "--python"
+                    #        "${pkgs.python312}/bin/python3"
+                    #        "duckduckgo-mcp-server"
+                    #    ];
+                    #    enabled = true;
+                    #};
 
-                    # Headless browser automation
-                    playwright = {
-                        type = "local";
-                        command = [
-                            "${pkgs.unstable.playwright-mcp}/bin/playwright-mcp"
-                            "--headless"
-                            "--browser"
-                            "chromium"
-                            "--executable-path"
-                            "${pkgs.chromium}/bin/chromium"
-                            "--no-sandbox"
-                        ];
-                        enabled = true;
-                    };
+                    ## Headless browser automation
+                    #playwright = {
+                    #    type = "local";
+                    #    command = [
+                    #        "${pkgs.unstable.playwright-mcp}/bin/playwright-mcp"
+                    #        "--headless"
+                    #        "--browser"
+                    #        "chromium"
+                    #        "--executable-path"
+                    #        "${pkgs.chromium}/bin/chromium"
+                    #        "--no-sandbox"
+                    #    ];
+                    #    enabled = true;
+                    #};
                 };
             };
 
