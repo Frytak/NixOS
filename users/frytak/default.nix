@@ -117,7 +117,7 @@ recursiveMerge [{
         unstable.opencode-desktop
         wireguard-tools
         proton-vpn
-        antigravity-cli
+        unstable.antigravity-cli
 
         (writeShellScriptBin "stay-awake"
             (builtins.readFile ../../scripts/stay-awake.sh))
