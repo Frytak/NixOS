@@ -76,5 +76,7 @@
     services = {
         input-remapper.enable = true;
         logmein-hamachi.enable = true;
+        upower.enable = true;
+        power-profiles-daemon.enable = true;
     };
 }
