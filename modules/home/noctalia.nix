@@ -2,6 +2,11 @@
 
 let
     moduleConfig = config.modules.home.noctalia;
+
+    browserMusicMpris = pkgs.writers.writePython3Bin "browser-music-mpris" {
+        libraries = [ pkgs.python3Packages.dbus-next ];
+        doCheck = false;
+    } (builtins.readFile ../../scripts/browser-music-mpris.py);
 in
 
 {
@@ -64,7 +69,10 @@ in
                     name = "Frytak";
                 };
 
-                shell.session.power.suspend = "systemctl suspend-then-hibernate";
+                shell = {
+                    mpris.blacklist = [ "firefox" ];
+                    session.power.suspend = "systemctl suspend-then-hibernate";
+                };
 
                 idle = {
                     pre_action_fade_seconds = 0;
@@ -81,6 +89,22 @@ in
                         };
                     };
                 };
+            };
+        };
+
+        systemd.user.services.browser-music-mpris = {
+            Unit = {
+                Description = "MPRIS proxy exposing only music & YouTube Music videos from Firefox";
+                After = [ "graphical-session.target" ];
+                PartOf = [ "graphical-session.target" ];
+            };
+            Service = {
+                ExecStart = "${browserMusicMpris}/bin/browser-music-mpris";
+                Restart = "on-failure";
+                RestartSec = 2;
+            };
+            Install = {
+                WantedBy = [ "graphical-session.target" ];
             };
         };
 
