@@ -32,6 +32,9 @@
         git
     ];
 
+    services.gnome.gnome-keyring.enable = true;
+    security.pam.services.login.enableGnomeKeyring = true;
+
     programs.nh = {
         enable = true;
         clean.enable = true;

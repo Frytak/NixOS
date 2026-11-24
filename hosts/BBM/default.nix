@@ -31,9 +31,6 @@
     networking.nameservers = [ "1.1.1.1" "1.0.0.1" ];
     networking.networkmanager.dns = "systemd-resolved";
 
-    services.gnome.gnome-keyring.enable = true;
-    security.pam.services.login.enableGnomeKeyring = true;
-
     # Enable default system configuration
     modules.system = {
         boot_loader.enable = true;
