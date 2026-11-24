@@ -18,6 +18,7 @@
         ./ollama.nix
         ./openssh.nix
         ./printers.nix
+        ./tailscale.nix
     ];
 
     networking.hostName = systemName;
