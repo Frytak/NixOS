@@ -7,6 +7,7 @@ still appear in the media widget with full playback controls.
 """
 
 import asyncio
+import html as html_lib
 import logging
 import re
 import signal
@@ -55,6 +56,15 @@ VIDEO_ID_RE = re.compile(r"^[A-Za-z0-9_-]{11}$")
 CATEGORY_MUSIC_RE = re.compile(
     r'<meta\s+itemprop="genre"\s+content="Music"|"category"\s*:\s*"Music"'
 )
+META_TITLE_RE = re.compile(r'<meta\s+name="title"\s+content="([^"]+)"')
+META_AUTHOR_RE = re.compile(r'<link\s+itemprop="name"\s+content="([^"]+)"')
+
+
+@dataclass(frozen=True)
+class YouTubeInfo:
+    is_music: bool
+    title: str | None = None
+    artist: str | None = None
 
 logging.basicConfig(
     level=logging.INFO,
@@ -89,7 +99,7 @@ def extract_youtube_video_id(url: str) -> str | None:
     return None
 
 
-def _fetch_is_youtube_music(video_id: str) -> bool | None:
+def _fetch_youtube_info(video_id: str) -> YouTubeInfo | None:
     url = f"https://www.youtube.com/watch?v={video_id}"
     req = urllib.request.Request(
         url,
@@ -104,12 +114,17 @@ def _fetch_is_youtube_music(video_id: str) -> bool | None:
     )
     try:
         with urllib.request.urlopen(req, timeout=5) as resp:
-            html = resp.read().decode("utf-8", errors="ignore")
+            page = resp.read().decode("utf-8", errors="ignore")
     except Exception as exc:
         log.warning("Failed to fetch YouTube metadata for %s: %s", video_id, exc)
         return None
 
-    return bool(CATEGORY_MUSIC_RE.search(html))
+    is_music = bool(CATEGORY_MUSIC_RE.search(page))
+    title_m = META_TITLE_RE.search(page)
+    author_m = META_AUTHOR_RE.search(page)
+    title = html_lib.unescape(title_m.group(1)) if title_m else None
+    artist = html_lib.unescape(author_m.group(1)) if author_m else None
+    return YouTubeInfo(is_music=is_music, title=title, artist=artist)
 
 
 @dataclass
@@ -130,12 +145,34 @@ class PlayerState:
     can_control: bool = True
     is_music: bool = False
     checked_url: str = ""
+    yt_video_id: str | None = None
+    yt_info: YouTubeInfo | None = None
 
     def current_url(self) -> str:
         val = self.metadata.get("xesam:url")
         if isinstance(val, Variant) and isinstance(val.value, str):
             return val.value
         return ""
+
+    def sanitized_metadata(self) -> dict[str, Variant]:
+        meta = dict(self.metadata)
+        if self.yt_info and self.yt_video_id:
+            raw_title_v = meta.get("xesam:title")
+            raw_title = (
+                raw_title_v.value
+                if isinstance(raw_title_v, Variant) and isinstance(raw_title_v.value, str)
+                else ""
+            )
+            title_mismatch = bool(self.yt_info.title and raw_title != self.yt_info.title)
+            if self.yt_info.title:
+                meta["xesam:title"] = Variant("s", self.yt_info.title)
+            if self.yt_info.artist:
+                meta["xesam:artist"] = Variant("as", [self.yt_info.artist])
+            if title_mismatch:
+                meta["mpris:artUrl"] = Variant(
+                    "s", f"https://i.ytimg.com/vi/{self.yt_video_id}/hqdefault.jpg"
+                )
+        return meta
 
     def current_position(self) -> int:
         if self.playback_status == "Playing":
@@ -227,7 +264,7 @@ class MprisPlayerInterface(ServiceInterface):
     @dbus_property(access=PropertyAccess.READ)
     def Metadata(self) -> "a{sv}":
         st = self._state()
-        return st.metadata if st else {}
+        return st.sanitized_metadata() if st else {}
 
     @dbus_property(access=PropertyAccess.READWRITE)
     def Volume(self) -> "d":
@@ -339,7 +376,7 @@ class BrowserMusicProxy:
         self.name_by_owner: dict[str, str] = {}
         self.active_name: str | None = None
         self.claimed = False
-        self.yt_cache: OrderedDict[str, bool] = OrderedDict()
+        self.yt_cache: OrderedDict[str, YouTubeInfo] = OrderedDict()
         self.inflight_checks: dict[str, asyncio.Task[None]] = {}
         self._sync_lock = asyncio.Lock()
 
@@ -573,6 +610,8 @@ class BrowserMusicProxy:
         if not url:
             state.is_music = False
             state.checked_url = ""
+            state.yt_video_id = None
+            state.yt_info = None
             return
 
         try:
@@ -580,11 +619,15 @@ class BrowserMusicProxy:
         except ValueError:
             state.is_music = False
             state.checked_url = url
+            state.yt_video_id = None
+            state.yt_info = None
             return
 
         if any(host == h or host.endswith("." + h) for h in ALWAYS_MUSIC_HOSTS):
             state.is_music = True
             state.checked_url = url
+            state.yt_video_id = None
+            state.yt_info = None
             log.info("Allowing music host %s (%s)", host, state.bus_name)
             return
 
@@ -592,11 +635,16 @@ class BrowserMusicProxy:
         if not video_id:
             state.is_music = False
             state.checked_url = url
+            state.yt_video_id = None
+            state.yt_info = None
             return
 
         if video_id in self.yt_cache:
             self.yt_cache.move_to_end(video_id)
-            state.is_music = self.yt_cache[video_id]
+            info = self.yt_cache[video_id]
+            state.is_music = info.is_music
+            state.yt_video_id = video_id
+            state.yt_info = info
             state.checked_url = url
             log.info(
                 "YouTube %s -> music=%s (cached)", video_id, state.is_music
@@ -605,6 +653,8 @@ class BrowserMusicProxy:
 
         # Temporarily hide until we know whether this video is categorized as Music
         state.is_music = False
+        state.yt_video_id = video_id
+        state.yt_info = None
         prev = self.inflight_checks.pop(state.bus_name, None)
         if prev:
             prev.cancel()
@@ -615,9 +665,9 @@ class BrowserMusicProxy:
     async def _check_youtube_video(
         self, bus_name: str, url: str, video_id: str
     ) -> None:
-        result = await asyncio.to_thread(_fetch_is_youtube_music, video_id)
-        if result is not None:
-            self.yt_cache[video_id] = result
+        info = await asyncio.to_thread(_fetch_youtube_info, video_id)
+        if info is not None:
+            self.yt_cache[video_id] = info
             self.yt_cache.move_to_end(video_id)
             while len(self.yt_cache) > 500:
                 self.yt_cache.popitem(last=False)
@@ -626,7 +676,9 @@ class BrowserMusicProxy:
         if not state or state.current_url() != url:
             return
 
-        state.is_music = bool(result)
+        state.is_music = bool(info and info.is_music)
+        state.yt_video_id = video_id
+        state.yt_info = info
         state.checked_url = url
         log.info("YouTube %s -> music=%s", video_id, state.is_music)
         await self._reconcile(force_emit=True)
@@ -677,7 +729,7 @@ class BrowserMusicProxy:
             if switched or force_emit:
                 emit_props: dict[str, Any] = {
                     "PlaybackStatus": best.playback_status,
-                    "Metadata": best.metadata,
+                    "Metadata": best.sanitized_metadata(),
                     "Rate": best.rate,
                     "Volume": best.volume,
                     "CanGoNext": best.can_go_next,
@@ -691,7 +743,7 @@ class BrowserMusicProxy:
             elif changed_keys:
                 prop_map: dict[str, Any] = {
                     "PlaybackStatus": best.playback_status,
-                    "Metadata": best.metadata,
+                    "Metadata": best.sanitized_metadata(),
                     "Rate": best.rate,
                     "Volume": best.volume,
                     "CanGoNext": best.can_go_next,
