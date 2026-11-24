@@ -104,9 +104,7 @@ def _fetch_is_youtube_music(video_id: str) -> bool | None:
     )
     try:
         with urllib.request.urlopen(req, timeout=5) as resp:
-            # Read up to 512 KiB; <meta itemprop="genre"> is in <head> and
-            # ytInitialPlayerResponse appears early in the document.
-            html = resp.read(524288).decode("utf-8", errors="ignore")
+            html = resp.read().decode("utf-8", errors="ignore")
     except Exception as exc:
         log.warning("Failed to fetch YouTube metadata for %s: %s", video_id, exc)
         return None
