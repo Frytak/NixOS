@@ -125,6 +125,8 @@ recursiveMerge [{
 
         (writeShellScriptBin "stay-awake"
             (builtins.readFile ../../scripts/stay-awake.sh))
+        (writers.writePython3Bin "claude-ntfy" { doCheck = false; }
+            (builtins.readFile ../../scripts/claude-ntfy.py))
     ];
 
     modules.home = {

@@ -50,6 +50,8 @@
             intelBusId = "PCI:0:2:0";
         };
         openssh.enable = true;
+        tailscale.enable = true;
+        ntfy.enable = true;
         avahi.enable = true;
         ollama.enable = true;
         databases = {

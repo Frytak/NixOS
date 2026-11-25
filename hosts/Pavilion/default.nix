@@ -39,6 +39,7 @@
             permitTunnel = true;
         };
         tailscale.enable = true;
+        ntfy.enable = true;
         avahi.enable = true;
         databases = {
             enable = true;
