@@ -119,6 +119,7 @@ recursiveMerge [{
         proton-vpn
         unstable.antigravity-cli
         unstable.claude-code
+        helium
 
         (writeShellScriptBin "stay-awake"
             (builtins.readFile ../../scripts/stay-awake.sh))

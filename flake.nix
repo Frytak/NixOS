@@ -36,6 +36,11 @@
             inputs.nixpkgs.follows = "nixpkgs";
         };
 
+        inputs.helium = {
+            url = "github:schembriaiden/helium-browser-nix-flake";
+            inputs.nixpkgs.follows = "nixpkgs";
+        };
+
         #delta-solver = {
         #    url = "git+ssh://git@github.com/Frytak/DeltaSolverMCP";
         #    inputs.nixpkgs.follows = "nixpkgs";
