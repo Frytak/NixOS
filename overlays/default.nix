@@ -4,8 +4,6 @@ final: prev: {
 
     bottles = prev.bottles.override { removeWarningPopup = true; };
 
-    helium = inputs.helium.overlays.default;
-
     clapper = prev.clapper.overrideAttrs (oldAttrs: {
         buildInputs = (oldAttrs.buildInputs or []) ++ [
             prev.gst_all_1.gst-plugins-good

@@ -51,6 +51,7 @@
     let
         overlays = [
             (import ./overlays { inherit inputs; })
+            inputs.helium.overlays.default
         ];
     in
     {
