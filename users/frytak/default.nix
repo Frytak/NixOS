@@ -42,6 +42,16 @@ recursiveMerge [{
             enable = true;
             shellAliases.l = "eza -alh --icons always --git --group-directories-first";
         };
+
+        tmux = {
+            enable = true;
+            escapeTime = 10;
+            extraConfig = ''
+                set -s extended-keys on
+                set -as terminal-features 'xterm*:extkeys'
+                set -as terminal-features 'alacritty*:extkeys'
+            '';
+        };
     };
 
     programs.vicinae = {
@@ -77,7 +87,6 @@ recursiveMerge [{
         unar
         zip
         rsync
-        tmux
 
         cliphist
 
