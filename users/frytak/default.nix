@@ -45,9 +45,11 @@ recursiveMerge [{
 
         tmux = {
             enable = true;
+            terminal = "tmux-256color";
             escapeTime = 10;
             extraConfig = ''
-                set -s extended-keys on
+                set -s extended-keys always
+                set -s extended-keys-format csi-u
                 set -as terminal-features 'xterm*:extkeys'
                 set -as terminal-features 'alacritty*:extkeys'
             '';
