@@ -120,6 +120,7 @@ recursiveMerge [{
         unstable.antigravity-cli
         unstable.claude-code
         helium
+        bitwarden-desktop
 
         (writeShellScriptBin "stay-awake"
             (builtins.readFile ../../scripts/stay-awake.sh))
