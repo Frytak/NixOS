@@ -52,6 +52,7 @@ recursiveMerge [{
                 set -s extended-keys-format csi-u
                 set -as terminal-features 'xterm*:extkeys'
                 set -as terminal-features 'alacritty*:extkeys'
+                bind -n C-Escape send-keys -H 1b 5b 32 37 3b 39 75
             '';
         };
     };
