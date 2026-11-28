@@ -13,6 +13,7 @@
         ./firefox.nix
         ./noctalia.nix
         ./opencode
+        ./claude-code.nix
         ./rmpc
     ];
 }
