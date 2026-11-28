@@ -132,9 +132,7 @@ recursiveMerge [{
         proton-vpn
         unstable.antigravity-cli
         unstable.claude-code
-        helium
         bitwarden-desktop
-        reptyr
 
         (writeShellScriptBin "stay-awake"
             (builtins.readFile ../../scripts/stay-awake.sh))
