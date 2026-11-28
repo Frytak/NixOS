@@ -13,8 +13,6 @@ in
         networking.networkmanager.enable = true;
         networking.firewall = {
             enable = true;
-            allowedTCPPorts = [ 2855 ];
-            allowedUDPPorts = [ 2856 ];
             checkReversePath = "loose";
         };
     };
