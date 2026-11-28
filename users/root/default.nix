@@ -1,4 +1,4 @@
-{ lib, inputs, ... }:
+{ pkgs, ... }:
 
 let
     USER = "root";
@@ -13,6 +13,10 @@ in
     };
 
     programs.bash.enable = true;
+
+    home.packages = with pkgs; [
+        rsync
+    ];
 
     modules.home = {
         frytak-nixvim.enable = true;

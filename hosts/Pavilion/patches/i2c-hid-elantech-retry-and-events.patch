@@ -1,0 +1,587 @@
+diff -ruN a/drivers/hid/i2c-hid/i2c-hid-acpi.c b/drivers/hid/i2c-hid/i2c-hid-acpi.c
+--- a/drivers/hid/i2c-hid/i2c-hid-acpi.c	2026-11-23 23:33:05.289349098 +0100
++++ b/drivers/hid/i2c-hid/i2c-hid-acpi.c	2026-11-23 23:33:18.968196418 +0100
+@@ -20,6 +20,7 @@
+  */
+ 
+ #include <linux/acpi.h>
++#include <linux/delay.h>
+ #include <linux/device.h>
+ #include <linux/i2c.h>
+ #include <linux/kernel.h>
+@@ -48,11 +49,26 @@
+ 	{ }
+ };
+ 
++static int i2c_hid_acpi_power_up(struct i2chid_ops *ops)
++{
++	struct i2c_hid_acpi *ihid_acpi = container_of(ops, struct i2c_hid_acpi, ops);
++
++	acpi_device_fix_up_power(ihid_acpi->adev);
++	/*
++	 * Allow dual-mode ACPI I2C-HID touchpads (such as ELAN0718) time to
++	 * settle after ACPI power-up / _DSM mode switch before I2C access.
++	 */
++	msleep(20);
++	return 0;
++}
++
+ static void i2c_hid_acpi_restore_sequence(struct i2chid_ops *ops)
+ {
+ 	struct i2c_hid_acpi *ihid_acpi = container_of(ops, struct i2c_hid_acpi, ops);
+ 
++	acpi_device_fix_up_power(ihid_acpi->adev);
+ 	i2c_hid_acpi_get_descriptor(ihid_acpi->adev);
++	msleep(20);
+ }
+ 
+ static void i2c_hid_acpi_shutdown_tail(struct i2chid_ops *ops)
+@@ -83,6 +99,7 @@
+ 		return -ENOMEM;
+ 
+ 	ihid_acpi->adev = adev;
++	ihid_acpi->ops.power_up = i2c_hid_acpi_power_up;
+ 	ihid_acpi->ops.shutdown_tail = i2c_hid_acpi_shutdown_tail;
+ 	ihid_acpi->ops.restore_sequence = i2c_hid_acpi_restore_sequence;
+ 
+diff -ruN a/drivers/hid/i2c-hid/i2c-hid-core.c b/drivers/hid/i2c-hid/i2c-hid-core.c
+--- a/drivers/hid/i2c-hid/i2c-hid-core.c	2026-11-23 23:33:05.289597517 +0100
++++ b/drivers/hid/i2c-hid/i2c-hid-core.c	2026-11-23 23:53:23.655624871 +0100
+@@ -66,6 +66,21 @@
+ /* flags */
+ #define I2C_HID_STARTED		0
+ #define I2C_HID_RESET_PENDING	1
++#define I2C_HID_SUSPENDED	2
++
++#define I2C_HID_XFER_RETRIES		5
++#define I2C_HID_PROBE_RETRIES		5
++#define I2C_HID_MAX_CONSEC_ERRORS	5
++#define I2C_HID_RECOVERY_MIN_INTERVAL	(2 * HZ)
++
++static bool force_level_irq;
++module_param(force_level_irq, bool, 0444);
++MODULE_PARM_DESC(force_level_irq,
++		 "Force active-low level-triggered IRQ even if firmware specifies edge-triggered");
++
++static const unsigned int i2c_hid_input_retry_delays_us[] = {
++	100, 200, 400, 800, 1500, 2500, 4000,
++};
+ 
+ #define I2C_HID_PWR_ON		0x00
+ #define I2C_HID_PWR_SLEEP	0x01
+@@ -113,6 +128,15 @@
+ 	struct i2chid_ops	*ops;
+ 	struct drm_panel_follower panel_follower;
+ 	struct work_struct	panel_follower_work;
++	struct work_struct	recovery_work;
++	unsigned int		consecutive_errors;
++	unsigned long		last_recovery_jiffies;
++	unsigned long		stat_input_ok;
++	unsigned long		stat_input_retry_ok;
++	unsigned long		stat_input_err;
++	unsigned long		stat_input_bogus;
++	unsigned long		stat_input_incomplete;
++	unsigned int		stat_max_retry_used;
+ 	bool			is_panel_follower;
+ 	bool			panel_follower_work_finished;
+ };
+@@ -177,21 +201,48 @@
+ 	return quirks;
+ }
+ 
++static void i2c_hid_core_restore_sequence(struct i2c_hid *ihid);
++static void i2c_hid_recovery_work(struct work_struct *work);
++
++static bool i2c_hid_error_is_retryable(int err)
++{
++	return err == -EREMOTEIO || err == -EAGAIN ||
++	       err == -ETIMEDOUT || err == -EIO;
++}
++
+ static int i2c_hid_probe_address(struct i2c_hid *ihid)
+ {
+-	int ret;
++	int attempt;
++	int ret = -ENXIO;
+ 
+ 	/*
+-	 * Some STM-based devices need 400µs after a rising clock edge to wake
+-	 * from deep sleep, in which case the first read will fail. Try after a
+-	 * short sleep to see if the device came alive on the bus. Certain
+-	 * Weida Tech devices also need this.
++	 * Some STM-based and Weida Tech devices need 400us after a rising
++	 * clock edge to wake from deep sleep, and dual-mode Elantech
++	 * touchpads (e.g. ELAN0718 on AMD DesignWare I2C) may NACK with
++	 * -EREMOTEIO while transitioning out of PS/2 or sleep states.
+ 	 */
+-	ret = i2c_smbus_read_byte(ihid->client);
+-	if (ret < 0) {
+-		usleep_range(400, 500);
++	for (attempt = 0; attempt < I2C_HID_PROBE_RETRIES; attempt++) {
+ 		ret = i2c_smbus_read_byte(ihid->client);
++		if (ret >= 0)
++			return 0;
++
++		if (!i2c_hid_error_is_retryable(ret) ||
++		    attempt + 1 >= I2C_HID_PROBE_RETRIES)
++			break;
++
++		i2c_hid_dbg(ihid,
++			    "%s: probe failed (%d), retrying (%d/%d)\n",
++			    __func__, ret, attempt + 1, I2C_HID_PROBE_RETRIES);
++
++		if (attempt == 0) {
++			usleep_range(400, 500);
++		} else {
++			if (attempt == 2)
++				i2c_hid_core_restore_sequence(ihid);
++			msleep(10 * attempt);
++		}
+ 	}
++
+ 	return ret < 0 ? ret : 0;
+ }
+ 
+@@ -201,7 +252,8 @@
+ 	struct i2c_client *client = ihid->client;
+ 	struct i2c_msg msgs[2] = { 0 };
+ 	int n = 0;
+-	int ret;
++	int attempt;
++	int ret = -EIO;
+ 
+ 	if (send_len) {
+ 		i2c_hid_dbg(ihid, "%s: cmd=%*ph\n",
+@@ -223,12 +275,23 @@
+ 		n++;
+ 	}
+ 
+-	ret = i2c_transfer(client->adapter, msgs, n);
++	for (attempt = 0; attempt < I2C_HID_XFER_RETRIES; attempt++) {
++		ret = i2c_transfer(client->adapter, msgs, n);
++		if (ret == n)
++			return 0;
++
++		ret = ret < 0 ? ret : -EIO;
++		if (!i2c_hid_error_is_retryable(ret) ||
++		    attempt + 1 >= I2C_HID_XFER_RETRIES)
++			break;
+ 
+-	if (ret != n)
+-		return ret < 0 ? ret : -EIO;
++		i2c_hid_dbg(ihid,
++			    "%s: i2c_transfer failed (%d), retrying (%d/%d)\n",
++			    __func__, ret, attempt + 1, I2C_HID_XFER_RETRIES);
++		usleep_range(2000 * (attempt + 1), 2500 * (attempt + 1));
++	}
+ 
+-	return 0;
++	return ret;
+ }
+ 
+ static int i2c_hid_read_register(struct i2c_hid *ihid, __le16 reg,
+@@ -434,7 +497,7 @@
+ 	 */
+ 	ret = i2c_hid_set_power_command(ihid, power_state);
+ 	if (ret && power_state == I2C_HID_PWR_ON) {
+-		usleep_range(400, 500);
++		msleep(20);
+ 		ret = i2c_hid_set_power_command(ihid, I2C_HID_PWR_ON);
+ 	}
+ 
+@@ -525,35 +588,126 @@
+ 	return ret;
+ }
+ 
++static void i2c_hid_schedule_recovery(struct i2c_hid *ihid, const char *reason)
++{
++	if (test_bit(I2C_HID_SUSPENDED, &ihid->flags) ||
++	    test_bit(I2C_HID_RESET_PENDING, &ihid->flags))
++		return;
++
++	if (time_before(jiffies,
++			ihid->last_recovery_jiffies + I2C_HID_RECOVERY_MIN_INTERVAL))
++		return;
++
++	ihid->last_recovery_jiffies = jiffies;
++	ihid->consecutive_errors = 0;
++	dev_warn_ratelimited(&ihid->client->dev,
++			     "%s: scheduling device recovery (%s)\n",
++			     __func__, reason);
++	schedule_work(&ihid->recovery_work);
++}
++
+ static void i2c_hid_get_input(struct i2c_hid *ihid)
+ {
+ 	u16 size = le16_to_cpu(ihid->hdesc.wMaxInputLength);
+ 	u16 ret_size;
+-	int ret;
++	unsigned int max_attempts = ARRAY_SIZE(i2c_hid_input_retry_delays_us) + 1;
++	unsigned int attempt;
++	unsigned int delay_us;
++	int ret = -EIO;
+ 
+ 	if (size > ihid->bufsize)
+ 		size = ihid->bufsize;
+ 
+-	ret = i2c_master_recv(ihid->client, ihid->inbuf, size);
++	for (attempt = 0; attempt < max_attempts; attempt++) {
++		ret = i2c_master_recv(ihid->client, ihid->inbuf, size);
++		if (ret == size) {
++			ret_size = le16_to_cpup((__le16 *)ihid->inbuf);
++			/*
++			 * If the length header looks corrupted (neither 0 nor
++			 * the Elan 0xffff no-data sentinel), retry once before
++			 * treating it as an incomplete report.
++			 */
++			if (ret_size &&
++			    !((ihid->quirks & I2C_HID_QUIRK_BOGUS_IRQ) && ret_size == 0xffff) &&
++			    !(ihid->quirks & I2C_HID_QUIRK_BAD_INPUT_SIZE) &&
++			    (ret_size > size || ret_size < sizeof(__le16)) &&
++			    attempt + 1 < max_attempts) {
++				delay_us = i2c_hid_input_retry_delays_us[attempt];
++				usleep_range(delay_us, delay_us + (delay_us >> 1));
++				continue;
++			}
++			break;
++		}
++
++		if (ret < 0 && !i2c_hid_error_is_retryable(ret))
++			break;
++
++		i2c_hid_dbg(ihid,
++			    "%s: input read returned %d (expected %u), retrying (%u/%u)\n",
++			    __func__, ret, size, attempt + 1, max_attempts);
++
++		if (attempt + 1 < max_attempts) {
++			delay_us = i2c_hid_input_retry_delays_us[attempt];
++			usleep_range(delay_us, delay_us + (delay_us >> 1));
++		}
++	}
++
+ 	if (ret != size) {
+-		if (ret < 0)
+-			return;
++		ihid->consecutive_errors++;
++		ihid->stat_input_err++;
++		if (ihid->consecutive_errors >= 3) {
++			if (ret < 0)
++				dev_warn_ratelimited(&ihid->client->dev,
++						     "%s: failed to read input report: %d (consec=%u)\n",
++						     __func__, ret,
++						     ihid->consecutive_errors);
++			else
++				dev_err_ratelimited(&ihid->client->dev,
++						    "%s: got %d data instead of %d\n",
++						    __func__, ret, size);
++		} else {
++			i2c_hid_dbg(ihid, "%s: transient input read error: %d\n",
++				    __func__, ret);
++		}
+ 
+-		dev_err(&ihid->client->dev, "%s: got %d data instead of %d\n",
+-			__func__, ret, size);
++		if (ihid->consecutive_errors >= I2C_HID_MAX_CONSEC_ERRORS)
++			i2c_hid_schedule_recovery(ihid, "consecutive read errors");
++
++		/*
++		 * Pace level-triggered IRQ storms when the device keeps NACKing
++		 * so the recovery worker can run without starvation.
++		 */
++		if (ihid->consecutive_errors >= 3)
++			msleep(5);
+ 		return;
+ 	}
+ 
++	if (attempt > 0) {
++		ihid->stat_input_retry_ok++;
++		if (attempt > ihid->stat_max_retry_used)
++			ihid->stat_max_retry_used = attempt;
++	}
++
+ 	/* Receiving buffer is properly aligned */
+ 	ret_size = le16_to_cpup((__le16 *)ihid->inbuf);
+ 	if (!ret_size) {
++		ihid->consecutive_errors = 0;
+ 		/* host or device initiated RESET completed */
+-		if (test_and_clear_bit(I2C_HID_RESET_PENDING, &ihid->flags))
++		if (test_and_clear_bit(I2C_HID_RESET_PENDING, &ihid->flags)) {
+ 			wake_up(&ihid->wait);
++		} else if (test_bit(I2C_HID_STARTED, &ihid->flags)) {
++			/*
++			 * Device-initiated reset while active can revert
++			 * precision touchpads out of multitouch mode; trigger
++			 * recovery so hid-multitouch restores input modes.
++			 */
++			i2c_hid_schedule_recovery(ihid, "unexpected device reset");
++		}
+ 		return;
+ 	}
+ 
+ 	if ((ihid->quirks & I2C_HID_QUIRK_BOGUS_IRQ) && ret_size == 0xffff) {
++		ihid->stat_input_bogus++;
+ 		dev_warn_once(&ihid->client->dev,
+ 			      "%s: IRQ triggered but there's no data\n",
+ 			      __func__);
+@@ -565,13 +719,21 @@
+ 			*(__le16 *)ihid->inbuf = cpu_to_le16(size);
+ 			ret_size = size;
+ 		} else {
+-			dev_err(&ihid->client->dev,
+-				"%s: incomplete report (%d/%d)\n",
+-				__func__, size, ret_size);
++			ihid->consecutive_errors++;
++			ihid->stat_input_incomplete++;
++			dev_err_ratelimited(&ihid->client->dev,
++					    "%s: incomplete report (%d/%d)\n",
++					    __func__, size, ret_size);
++			if (ihid->consecutive_errors >= I2C_HID_MAX_CONSEC_ERRORS)
++				i2c_hid_schedule_recovery(ihid,
++							  "repeated incomplete reports");
+ 			return;
+ 		}
+ 	}
+ 
++	ihid->consecutive_errors = 0;
++	ihid->stat_input_ok++;
++
+ 	i2c_hid_dbg(ihid, "input: %*ph\n", ret_size, ihid->inbuf);
+ 
+ 	if (test_bit(I2C_HID_STARTED, &ihid->flags)) {
+@@ -790,9 +952,15 @@
+ 
+ 		i2c_hid_dbg(ihid, "asking HID report descriptor\n");
+ 
+-		ret = i2c_hid_read_register(ihid,
+-					    ihid->hdesc.wReportDescRegister,
+-					    rdesc, rsize);
++		tries = 3;
++		do {
++			ret = i2c_hid_read_register(ihid,
++						    ihid->hdesc.wReportDescRegister,
++						    rdesc, rsize);
++			if (!ret)
++				break;
++			msleep(50);
++		} while (--tries > 0);
+ 		if (ret) {
+ 			dev_err(&client->dev, "reading report descriptor failed\n");
+ 			goto out;
+@@ -873,11 +1041,14 @@
+ {
+ 	struct i2c_hid *ihid = i2c_get_clientdata(client);
+ 	unsigned long irqflags = 0;
++	unsigned int orig_trigger = irq_get_trigger_type(client->irq);
+ 	int ret;
+ 
+ 	i2c_hid_dbg(ihid, "Requesting IRQ: %d\n", client->irq);
+ 
+-	if (!irq_get_trigger_type(client->irq))
++	if (force_level_irq)
++		irqflags = IRQF_TRIGGER_LOW;
++	else if (!orig_trigger)
+ 		irqflags = IRQF_TRIGGER_LOW;
+ 
+ 	ret = request_threaded_irq(client->irq, NULL, i2c_hid_irq,
+@@ -892,6 +1063,11 @@
+ 		return ret;
+ 	}
+ 
++	dev_info(&client->dev,
++		 "i2c-hid patched: irq=%d trigger=0x%x (orig=0x%x) max_in=%u\n",
++		 client->irq, irq_get_trigger_type(client->irq), orig_trigger,
++		 le16_to_cpu(ihid->hdesc.wMaxInputLength));
++
+ 	return 0;
+ }
+ 
+@@ -899,8 +1075,9 @@
+ {
+ 	struct i2c_client *client = ihid->client;
+ 	struct i2c_hid_desc *hdesc = &ihid->hdesc;
+-	unsigned int dsize;
+-	int error;
++	unsigned int dsize = 0;
++	int attempt;
++	int error = 0;
+ 
+ 	/* i2c hid fetch using a fixed descriptor size (30 bytes) */
+ 	if (i2c_hid_get_dmi_i2c_hid_desc_override(client->name)) {
+@@ -908,11 +1085,26 @@
+ 		ihid->hdesc =
+ 			*i2c_hid_get_dmi_i2c_hid_desc_override(client->name);
+ 	} else {
+-		i2c_hid_dbg(ihid, "Fetching the HID descriptor\n");
+-		error = i2c_hid_read_register(ihid,
+-					      ihid->wHIDDescRegister,
+-					      &ihid->hdesc,
+-					      sizeof(ihid->hdesc));
++		for (attempt = 0; attempt < I2C_HID_PROBE_RETRIES; attempt++) {
++			i2c_hid_dbg(ihid, "Fetching the HID descriptor (attempt %d/%d)\n",
++				    attempt + 1, I2C_HID_PROBE_RETRIES);
++			error = i2c_hid_read_register(ihid,
++						      ihid->wHIDDescRegister,
++						      &ihid->hdesc,
++						      sizeof(ihid->hdesc));
++			if (!error &&
++			    le16_to_cpu(hdesc->bcdVersion) == 0x0100 &&
++			    le16_to_cpu(hdesc->wHIDDescLength) == sizeof(struct i2c_hid_desc))
++				break;
++
++			if (attempt + 1 >= I2C_HID_PROBE_RETRIES)
++				break;
++
++			if (attempt == 1)
++				i2c_hid_core_restore_sequence(ihid);
++			msleep(20 * (attempt + 1));
++		}
++
+ 		if (error) {
+ 			dev_err(&ihid->client->dev,
+ 				"failed to fetch HID descriptor: %d\n",
+@@ -975,21 +1167,64 @@
+ 	ihid->ops->restore_sequence(ihid->ops);
+ }
+ 
++static void i2c_hid_recovery_work(struct work_struct *work)
++{
++	struct i2c_hid *ihid = container_of(work, struct i2c_hid,
++					    recovery_work);
++	int ret;
++
++	if (test_bit(I2C_HID_SUSPENDED, &ihid->flags))
++		return;
++
++	mutex_lock(&ihid->reset_lock);
++	if (test_bit(I2C_HID_SUSPENDED, &ihid->flags)) {
++		mutex_unlock(&ihid->reset_lock);
++		return;
++	}
++
++	i2c_hid_core_restore_sequence(ihid);
++	ret = i2c_hid_start_hwreset(ihid);
++	if (ret == 0)
++		ret = i2c_hid_finish_hwreset(ihid);
++	mutex_unlock(&ihid->reset_lock);
++
++	if (ret) {
++		dev_err_ratelimited(&ihid->client->dev,
++				    "device recovery reset failed: %d\n", ret);
++		return;
++	}
++
++	if (test_bit(I2C_HID_STARTED, &ihid->flags) &&
++	    !test_bit(I2C_HID_SUSPENDED, &ihid->flags)) {
++		ret = hid_driver_reset_resume(ihid->hid);
++		if (ret)
++			dev_warn_ratelimited(&ihid->client->dev,
++					     "recovery reset_resume failed: %d\n",
++					     ret);
++	}
++}
++
+ static int i2c_hid_core_suspend(struct i2c_hid *ihid, bool force_poweroff)
+ {
+ 	struct i2c_client *client = ihid->client;
+ 	struct hid_device *hid = ihid->hid;
+ 	int ret;
+ 
++	set_bit(I2C_HID_SUSPENDED, &ihid->flags);
++	cancel_work_sync(&ihid->recovery_work);
++
+ 	ret = hid_driver_suspend(hid, PMSG_SUSPEND);
+-	if (ret < 0)
++	if (ret < 0) {
++		clear_bit(I2C_HID_SUSPENDED, &ihid->flags);
+ 		return ret;
++	}
+ 
+ 	/* Save some power */
+ 	if (!(ihid->quirks & I2C_HID_QUIRK_NO_SLEEP_ON_SUSPEND))
+ 		i2c_hid_set_power(ihid, I2C_HID_PWR_SLEEP);
+ 
+ 	disable_irq(client->irq);
++	cancel_work_sync(&ihid->recovery_work);
+ 
+ 	if (force_poweroff || !device_may_wakeup(&client->dev))
+ 		i2c_hid_core_power_down(ihid);
+@@ -1031,8 +1266,23 @@
+ 		mutex_unlock(&ihid->reset_lock);
+ 	} else {
+ 		ret = i2c_hid_set_power(ihid, I2C_HID_PWR_ON);
++		if (ret) {
++			dev_warn(&client->dev,
++				 "power on failed on resume (%d), attempting restore and hwreset\n",
++				 ret);
++			mutex_lock(&ihid->reset_lock);
++			i2c_hid_core_restore_sequence(ihid);
++			ret = i2c_hid_start_hwreset(ihid);
++			if (ret == 0)
++				ret = i2c_hid_finish_hwreset(ihid);
++			mutex_unlock(&ihid->reset_lock);
++		}
+ 	}
+ 
++	ihid->consecutive_errors = 0;
++	ihid->last_recovery_jiffies = jiffies;
++	clear_bit(I2C_HID_SUSPENDED, &ihid->flags);
++
+ 	if (ret)
+ 		return ret;
+ 
+@@ -1262,6 +1512,8 @@
+ 	mutex_init(&ihid->cmd_lock);
+ 	mutex_init(&ihid->reset_lock);
+ 	INIT_WORK(&ihid->panel_follower_work, ihid_core_panel_follower_work);
++	INIT_WORK(&ihid->recovery_work, i2c_hid_recovery_work);
++	ihid->last_recovery_jiffies = jiffies;
+ 
+ 	/* we need to allocate the command buffer without knowing the maximum
+ 	 * size of the reports. Let's use HID_MIN_BUFFER_SIZE, then we do the
+@@ -1314,7 +1566,9 @@
+ 	return 0;
+ 
+ err_free_irq:
++	set_bit(I2C_HID_SUSPENDED, &ihid->flags);
+ 	free_irq(client->irq, ihid);
++	cancel_work_sync(&ihid->recovery_work);
+ err_power_down:
+ 	if (!ihid->is_panel_follower)
+ 		i2c_hid_core_power_down(ihid);
+@@ -1332,6 +1586,9 @@
+ 	struct i2c_hid *ihid = i2c_get_clientdata(client);
+ 	struct hid_device *hid;
+ 
++	set_bit(I2C_HID_SUSPENDED, &ihid->flags);
++	cancel_work_sync(&ihid->recovery_work);
++
+ 	/*
+ 	 * If we're a follower, the act of unfollowing will cause us to be
+ 	 * powered down. Otherwise we need to manually do it.
+@@ -1345,6 +1602,13 @@
+ 	hid_destroy_device(hid);
+ 
+ 	free_irq(client->irq, ihid);
++	cancel_work_sync(&ihid->recovery_work);
++
++	dev_info(&client->dev,
++		 "i2c-hid stats: ok=%lu retry_ok=%lu (max_retry=%u) err=%lu bogus=%lu incomplete=%lu\n",
++		 ihid->stat_input_ok, ihid->stat_input_retry_ok,
++		 ihid->stat_max_retry_used, ihid->stat_input_err,
++		 ihid->stat_input_bogus, ihid->stat_input_incomplete);
+ 
+ 	if (ihid->bufsize)
+ 		i2c_hid_free_buffers(ihid);
+@@ -1355,8 +1619,11 @@
+ {
+ 	struct i2c_hid *ihid = i2c_get_clientdata(client);
+ 
+-	i2c_hid_set_power(ihid, I2C_HID_PWR_SLEEP);
++	set_bit(I2C_HID_SUSPENDED, &ihid->flags);
+ 	free_irq(client->irq, ihid);
++	cancel_work_sync(&ihid->recovery_work);
++
++	i2c_hid_set_power(ihid, I2C_HID_PWR_SLEEP);
+ 
+ 	i2c_hid_core_shutdown_tail(ihid);
+ }

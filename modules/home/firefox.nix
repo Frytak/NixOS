@@ -1,4 +1,4 @@
-{ config, lib, pkgs, options, inputs, ... }:
+{ config, lib, pkgs, options, inputs, systemName, ... }:
 
 let
     moduleConfig = config.modules.home.firefox;
@@ -50,6 +50,17 @@ in
 
                         # TODO: Testing if it helps with problems rendering PDFs or websites like Google Docs or Google Sheets
                         "gfx.webrender.compositor" = true;
+
+                        # Force hardware video decoding (VA-API via nvidia-vaapi-driver;
+                        # Firefox blocklists NVIDIA on Linux by default).
+                        "media.hardware-video-decoding.enabled" = true;
+                        "media.hardware-video-decoding.force-enabled" = true;
+                        "media.rdd-ffmpeg.enabled" = true;
+                        "widget.dmabuf.force-enabled" = true;
+                    } // lib.optionalAttrs (systemName == "Pavilion") {
+                        # GTX 1650 (TU117M) has no hardware AV1 decoder, so prefer VP9/H.264
+                        # (e.g. on YouTube) instead of falling back to CPU AV1 decoding.
+                        "media.av1.enabled" = false;
                     };
 
                     extensions.packages = with inputs.firefox-addons.packages."x86_64-linux"; [

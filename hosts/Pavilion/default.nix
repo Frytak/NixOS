@@ -8,6 +8,14 @@
 
     system.stateVersion = "26.05";
 
+    programs.steam = {
+        enable = true;
+        gamescopeSession.enable = true;
+        protontricks.enable = true;
+        remotePlay.openFirewall = true;
+        dedicatedServer.openFirewall = true;
+    };
+
     # Enable default system configuration
     modules.system = {
         boot_loader.enable = true;
@@ -30,6 +38,8 @@
             enable = true;
             permitTunnel = true;
         };
+        tailscale.enable = true;
+        ntfy.enable = true;
         avahi.enable = true;
         databases = {
             enable = true;
@@ -37,11 +47,26 @@
         };
     };
 
-    # The ELAN0718 touchpad is exposed through both I2C-HID and PS/2. The
-    # I2C-HID interface repeatedly fails with EREMOTEIO (-121), while the
-    # Elantech PS/2 interface initializes correctly. Avoid the broken
-    # duplicate so libinput/Hyprland uses the working interface.
-    boot.blacklistedKernelModules = [ "i2c_hid_acpi" ];
+    # Patch i2c_hid / i2c_hid_acpi out-of-tree so the ELAN0718 touchpad
+    # retries transient EREMOTEIO (-121) errors during probe/xfer/input and
+    # recovers cleanly from missed/malformed events or unexpected resets.
+    boot.extraModulePackages = [
+        (pkgs.callPackage ./i2c-hid-patched.nix {
+            kernel = config.boot.kernelPackages.kernel;
+        })
+    ];
+
+    # Ensure psmouse does not stay bound to the PS/2 side of the same physical
+    # ELAN0718 touchpad controller while i2c_hid_acpi drives it over I2C-HID
+    # (serio0 keyboard uses atkbd, not psmouse).
+    boot.blacklistedKernelModules = [ "psmouse" ];
+
+    # Prevent AMD DesignWare I2C (AMDI0010:01) and ELAN0718 from aggressively
+    # runtime-suspending and dropping I2C transactions with EREMOTEIO (-121).
+    services.udev.extraRules = ''
+        ACTION=="add|change", SUBSYSTEM=="platform", KERNEL=="AMDI0010:01", ATTR{power/control}="on"
+        ACTION=="add|change", SUBSYSTEM=="i2c", KERNEL=="i2c-ELAN0718:*", ATTR{power/control}="on"
+    '';
 
     # TODO: Tablet drivers
     hardware.opentabletdriver.enable = true;
@@ -53,5 +78,7 @@
     services = {
         input-remapper.enable = true;
         logmein-hamachi.enable = true;
+        upower.enable = true;
+        power-profiles-daemon.enable = true;
     };
 }

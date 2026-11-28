@@ -15,9 +15,11 @@
         ./home_manager.nix
         ./network_manager.nix
         ./nix_settings.nix
+        ./ntfy.nix
         ./ollama.nix
         ./openssh.nix
         ./printers.nix
+        ./tailscale.nix
     ];
 
     networking.hostName = systemName;
@@ -31,6 +33,9 @@
         neovim
         git
     ];
+
+    services.gnome.gnome-keyring.enable = true;
+    security.pam.services.login.enableGnomeKeyring = true;
 
     programs.nh = {
         enable = true;

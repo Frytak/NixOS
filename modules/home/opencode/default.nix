@@ -168,6 +168,35 @@ in
                     };
                 };
 
+            "ollama-torus"= {
+                  "npm"= "@ai-sdk/openai-compatible";
+                  "name"= "Ollama (Remote Torus)";
+                  "options"= {
+                    "baseURL"= "http://localhost:11434/v1";
+                  };
+                  "models"= {
+                    "gemma4-fixed"= {
+                      "name"= "Gemma4 31B";
+                    };
+                  };
+                };
+
+                "ollama-chat" = {
+                    npm = "@ai-sdk/openai-compatible";
+                    name = "Ollama (uncensored)";
+                    options.baseURL = ollamaUrl;
+                    models = {
+                        "dolphin3:8b" = {
+                            name = "Dolphin 3 8B (local, uncensored)";
+                            inherit limit;
+                        };
+                        "huihui_ai/gpt-oss-abliterated:20b" = {
+                            name = "GPT-OSS 20B abliterated (local, uncensored)";
+                            inherit limit;
+                        };
+                    };
+                };
+
                 lsp = {
                     nixd = {
                         command = [ "nixd" ];
@@ -194,52 +223,52 @@ in
                         enabled = true;
                     };
 
-                    # PDF Reader MCP Server
-                    pdf-reader = {
-                        type = "local";
-                        command = [
-                            "${pkgs.nodejs}/bin/npx"
-                            "-y"
-                            "@fabriqa.ai/pdf-reader-mcp"
-                        ];
-                        environment.PATH = "${pkgs.nodejs}/bin:${pkgs.bash}/bin:${pkgs.coreutils}/bin";
-                        enabled = true;
-                    };
+                    ## PDF Reader MCP Server
+                    #pdf-reader = {
+                    #    type = "local";
+                    #    command = [
+                    #        "${pkgs.nodejs}/bin/npx"
+                    #        "-y"
+                    #        "@fabriqa.ai/pdf-reader-mcp"
+                    #    ];
+                    #    environment.PATH = "${pkgs.nodejs}/bin:${pkgs.bash}/bin:${pkgs.coreutils}/bin";
+                    #    enabled = true;
+                    #};
 
-                    # Render specific PDF pages to PNG for Gemma Vision
-                    pdf-vision = {
-                        type = "local";
-                        command = [ "${pdfVisionMcp}/bin/pdf-vision-mcp" ];
-                        enabled = true;
-                    };
+                    ## Render specific PDF pages to PNG for Gemma Vision
+                    #pdf-vision = {
+                    #    type = "local";
+                    #    command = [ "${pdfVisionMcp}/bin/pdf-vision-mcp" ];
+                    #    enabled = true;
+                    #};
 
-                    # Web search & page scraping without API keys
-                    ddg-search = {
-                        type = "local";
-                        command = [
-                            "${pkgs.uv}/bin/uvx"
-                            "--no-managed-python"
-                            "--python"
-                            "${pkgs.python312}/bin/python3"
-                            "duckduckgo-mcp-server"
-                        ];
-                        enabled = true;
-                    };
+                    ## Web search & page scraping without API keys
+                    #ddg-search = {
+                    #    type = "local";
+                    #    command = [
+                    #        "${pkgs.uv}/bin/uvx"
+                    #        "--no-managed-python"
+                    #        "--python"
+                    #        "${pkgs.python312}/bin/python3"
+                    #        "duckduckgo-mcp-server"
+                    #    ];
+                    #    enabled = true;
+                    #};
 
-                    # Headless browser automation
-                    playwright = {
-                        type = "local";
-                        command = [
-                            "${pkgs.unstable.playwright-mcp}/bin/playwright-mcp"
-                            "--headless"
-                            "--browser"
-                            "chromium"
-                            "--executable-path"
-                            "${pkgs.chromium}/bin/chromium"
-                            "--no-sandbox"
-                        ];
-                        enabled = true;
-                    };
+                    ## Headless browser automation
+                    #playwright = {
+                    #    type = "local";
+                    #    command = [
+                    #        "${pkgs.unstable.playwright-mcp}/bin/playwright-mcp"
+                    #        "--headless"
+                    #        "--browser"
+                    #        "chromium"
+                    #        "--executable-path"
+                    #        "${pkgs.chromium}/bin/chromium"
+                    #        "--no-sandbox"
+                    #    ];
+                    #    enabled = true;
+                    #};
                 };
             };
 

@@ -42,6 +42,20 @@ recursiveMerge [{
             enable = true;
             shellAliases.l = "eza -alh --icons always --git --group-directories-first";
         };
+
+        tmux = {
+            enable = true;
+            terminal = "tmux-256color";
+            escapeTime = 10;
+            extraConfig = ''
+                set -s extended-keys always
+                set -s extended-keys-format csi-u
+                set -as terminal-features 'xterm*:extkeys'
+                set -as terminal-features 'alacritty*:extkeys'
+                bind -n C-Escape send-keys -H 1b 5b 32 37 3b 39 75
+                bind Escape send-keys -H 1b 5b 32 37 3b 39 75
+            '';
+        };
     };
 
     programs.vicinae = {
@@ -77,7 +91,6 @@ recursiveMerge [{
         unar
         zip
         rsync
-        tmux
 
         cliphist
 
@@ -119,9 +132,12 @@ recursiveMerge [{
         proton-vpn
         unstable.antigravity-cli
         unstable.claude-code
+        bitwarden-desktop
 
         (writeShellScriptBin "stay-awake"
             (builtins.readFile ../../scripts/stay-awake.sh))
+        (writers.writePython3Bin "claude-ntfy" { doCheck = false; }
+            (builtins.readFile ../../scripts/claude-ntfy.py))
     ];
 
     modules.home = {
@@ -170,6 +186,22 @@ recursiveMerge [{
                 hl.window_rule({
                     match = { initial_class = "org.telegram.desktop" },
                     workspace = "special:8 silent",
+                })
+
+                -- rnvimr/ranger image previews (ueberzugpp) are separate xdg
+                -- toplevels. Keep them floating, unfocusable and without
+                -- decorations so they do not tile, steal focus or flash.
+                hl.window_rule({
+                    name = "ueberzugpp-preview",
+                    match = { class = "ueberzugpp_.*" },
+                    float = true,
+                    no_focus = true,
+                    no_initial_focus = true,
+                    no_follow_mouse = true,
+                    no_anim = true,
+                    no_shadow = true,
+                    border_size = 0,
+                    rounding = 0,
                 })
             '';
         };
