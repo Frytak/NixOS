@@ -41,6 +41,11 @@
             inputs.nixpkgs.follows = "nixpkgs";
         };
 
+        sops-nix = {
+            url = "github:Mic92/sops-nix";
+            inputs.nixpkgs.follows = "nixpkgs";
+        };
+
         #delta-solver = {
         #    url = "git+ssh://git@github.com/Frytak/DeltaSolverMCP";
         #    inputs.nixpkgs.follows = "nixpkgs";
@@ -62,6 +67,7 @@
                         ./modules/system/nixos_manager.nix
                         ./hosts/${systemName}
                         home-manager.nixosModules.home-manager
+                        inputs.sops-nix.nixosModules.sops
                         {
                             nixpkgs.overlays = overlays;
                         }

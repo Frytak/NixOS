@@ -19,6 +19,7 @@
         ./ollama.nix
         ./openssh.nix
         ./printers.nix
+        ./sops.nix
         ./tailscale.nix
     ];
 

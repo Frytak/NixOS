@@ -38,6 +38,7 @@
             enable = true;
             permitTunnel = true;
         };
+        sops.enable = true;
         tailscale.enable = true;
         ntfy.enable = true;
         avahi.enable = true;

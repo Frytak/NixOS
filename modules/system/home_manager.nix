@@ -17,6 +17,7 @@ in
             sharedModules = [
                 inputs.frytak-nixvim.homeModules.default
                 inputs.noctalia.homeModules.default
+                inputs.sops-nix.homeManagerModules.sops
             ];
 
             extraSpecialArgs = {

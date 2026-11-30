@@ -20,6 +20,8 @@ let
 in
 
 recursiveMerge [{
+    imports = [ ./sops.nix ];
+
     home = {
         stateVersion = "25.05";
         username = USER;
@@ -132,9 +134,12 @@ recursiveMerge [{
         proton-vpn
         unstable.antigravity-cli
         bitwarden-desktop
+        wakeonlan
 
         (writeShellScriptBin "stay-awake"
             (builtins.readFile ../../scripts/stay-awake.sh))
+        (writeShellScriptBin "wake-bbm"
+            (builtins.readFile ../../scripts/wake-bbm.sh))
     ];
 
     modules.home = {
