@@ -71,6 +71,8 @@
     # TODO: Tablet drivers
     hardware.opentabletdriver.enable = true;
 
+    boot.tmp.cleanOnBoot = true;
+
     services.flatpak.enable = true;
 
     virtualisation.docker.enable = true;
