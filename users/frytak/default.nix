@@ -218,10 +218,15 @@ recursiveMerge [{
             enable = true;
             ssh-agent.enable = true;
             extraConfig = ''
-            Host frytak
-                HostName github.com
-                IdentityFile ~/.ssh/id_rsa
+            Host github.com
                 User git
+                IdentityFile ~/.ssh/id_ed25519_github
+                IdentitiesOnly yes
+
+            Host bbm BBM
+                User frytak
+                IdentityFile ~/.ssh/id_ed25519_BBM
+                IdentitiesOnly yes
             '';
         };
     };

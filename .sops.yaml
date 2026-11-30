@@ -3,7 +3,7 @@ keys:
   - &frytak age1gsjnwaeqlvykm2s8re7nahhg0q664txp65h3j6qramezylv65fgs5ntrxk
 
   # Host age public keys (get from each host with: ssh-to-age < /etc/ssh/ssh_host_ed25519_key.pub)
-  - &bbm REPLACE_WITH_BBM_AGE_PUBLIC_KEY
+  - &bbm age16rtaxc65cve30rc77ty3rl4my8echcv5hh85m3z5yuq95zx6dsgqxzyjxt
   - &pavilion age1j4ynn0yq4rxw23se600h90mgtf72kghke603pu2ar29thgf27d6srdces3
 
 creation_rules:

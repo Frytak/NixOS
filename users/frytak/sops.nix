@@ -2,7 +2,7 @@
 
 let
     # Set to true after creating and `git add`-ing secrets/secrets.yaml.
-    enableSecrets = false;
+    enableSecrets = true;
 in
 
 lib.mkIf enableSecrets {
@@ -15,8 +15,12 @@ lib.mkIf enableSecrets {
             "bbm/mac" = { };
             "bbm/port" = { };
 
-            "ssh/id_rsa" = {
-                path = "${config.home.homeDirectory}/.ssh/id_rsa";
+            "ssh/id_ed25519_github" = {
+                path = "${config.home.homeDirectory}/.ssh/id_ed25519_github";
+                mode = "0600";
+            };
+            "ssh/id_ed25519_BBM" = {
+                path = "${config.home.homeDirectory}/.ssh/id_ed25519_BBM";
                 mode = "0600";
             };
         };
