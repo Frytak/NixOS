@@ -19,10 +19,6 @@ lib.mkIf enableSecrets {
                 path = "${config.home.homeDirectory}/.ssh/id_ed25519_github";
                 mode = "0600";
             };
-            "ssh/id_ed25519_BBM" = {
-                path = "${config.home.homeDirectory}/.ssh/id_ed25519_BBM";
-                mode = "0600";
-            };
         };
 
         templates."bbm-wol.env" = {
