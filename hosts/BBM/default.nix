@@ -52,7 +52,10 @@
         openssh.enable = true;
         sops.enable = true;
         tailscale.enable = true;
-        ntfy.enable = true;
+        ntfy = {
+            enable = true;
+            powerNotifications.enable = true;
+        };
         avahi.enable = true;
         ollama.enable = true;
         databases = {
