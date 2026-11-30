@@ -231,7 +231,9 @@ recursiveMerge [{
 
     programs.bash.bashrcExtra = ''
         # Auto-start Hyprland on TTY1
-        if [[ $- == *i* ]] && [ -z "$DISPLAY" ] && [ -z "$WAYLAND_DISPLAY" ] && [ "''${XDG_VTNR:-0}" -eq 1 ]; then
+        # Check the real tty rather than $XDG_VTNR: env vars like XDG_VTNR=1 leak into
+        # tmux panes / SSH sessions, which would otherwise exec uwsm and die instantly.
+        if [[ $- == *i* ]] && [ "$(tty)" = /dev/tty1 ] && uwsm check may-start -q; then
             exec uwsm start hyprland-uwsm.desktop
         fi
     '';
