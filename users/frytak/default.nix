@@ -225,8 +225,6 @@ recursiveMerge [{
 
             Host bbm BBM
                 User frytak
-                IdentityFile ~/.ssh/id_ed25519_BBM
-                IdentitiesOnly yes
             '';
         };
     };
