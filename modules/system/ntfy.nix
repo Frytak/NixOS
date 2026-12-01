@@ -31,20 +31,28 @@ let
     #   pre suspend-then-hibernate -> (timer wake) post suspend-then-hibernate -> pre hibernate -> post hibernate
     sleepHook = pkgs.writeShellScript "ntfy-power-sleep-hook" ''
         ${path}
-        [ "$1" = pre ] || exit 0
-        case "$2" in
-            suspend|suspend-then-hibernate|hybrid-sleep)
+        marker=/run/ntfy-power-s2h-woke
+        case "$1/$2" in
+            post/suspend-then-hibernate)
+                # Either the user woke it, or the timer did and "pre hibernate" follows.
+                touch "$marker"
+                ;;
+            pre/suspend|pre/suspend-then-hibernate|pre/hybrid-sleep)
+                rm -f "$marker"
                 ${notify} "${host} is going to sleep" "Suspending now." "zzz"
                 ;;
-            hibernate)
-                # Woken by the RTC timer just to hibernate: the phone's old connection is
-                # dead, so wait (bounded) for it to reconnect before publishing.
-                before="$(${subscribers})"
-                for _ in $(seq 1 ${toString powerConfig.hibernateWaitSec}); do
-                    now="$(${subscribers})"
-                    [ -n "$(comm -13 <(echo "$before") <(echo "$now"))" ] && break
-                    sleep 1
-                done
+            pre/hibernate)
+                if [ -e "$marker" ]; then
+                    # Timer wake from suspend just to hibernate: the phone's old connection
+                    # is dead, so wait (bounded) for it to reconnect before publishing.
+                    rm -f "$marker"
+                    before="$(${subscribers})"
+                    for _ in $(seq 1 ${toString powerConfig.hibernateWaitSec}); do
+                        now="$(${subscribers})"
+                        [ -n "$(comm -13 <(echo "$before") <(echo "$now"))" ] && break
+                        sleep 1
+                    done
+                fi
                 ${notify} "${host} is hibernating" "Powering down to hibernation." "floppy_disk"
                 sleep 2
                 ;;
@@ -98,8 +106,11 @@ in
                 after = [ "ntfy-sh.service" ];
                 wants = [ "ntfy-sh.service" ];
                 wantedBy = [ "multi-user.target" ];
+                # Stay "active" after running so nixos-rebuild switch doesn't re-run it.
+                restartIfChanged = false;
                 serviceConfig = {
                     Type = "oneshot";
+                    RemainAfterExit = true;
                     ExecStart = "${notify} '${host} is on' 'Booted up.' 'computer'";
                 };
             };

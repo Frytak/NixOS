@@ -75,6 +75,21 @@
 
     security.polkit.enable = true;
 
+    # Let wheel users suspend/hibernate without a password, also from SSH sessions
+    # (polkit otherwise demands auth there, and SSH has no agent to provide it).
+    security.polkit.extraConfig = ''
+        polkit.addRule(function(action, subject) {
+            if (subject.isInGroup("wheel") && [
+                "org.freedesktop.login1.suspend",
+                "org.freedesktop.login1.suspend-multiple-sessions",
+                "org.freedesktop.login1.hibernate",
+                "org.freedesktop.login1.hibernate-multiple-sessions"
+            ].indexOf(action.id) >= 0) {
+                return polkit.Result.YES;
+            }
+        });
+    '';
+
     # Hibernate 15 min after suspend: idle suspend at 15 min -> hibernate at 30 min.
     systemd.sleep.settings.Sleep.HibernateDelaySec = "15min";
 
