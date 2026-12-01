@@ -11,6 +11,12 @@
         wlrctl
     ];
 
+    # Show BBM's power state messages (boot, sleep, hibernate) as desktop notifications
+    modules.home.ntfy-desktop = {
+        enable = true;
+        topics = [ "http://bbm:2586/power" ];
+    };
+
     modules.home.displayManagers.wayland.hyprland.extraConfig = ''
         hl.config({
             input = {
