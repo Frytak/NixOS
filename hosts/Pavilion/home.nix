@@ -11,6 +11,12 @@
     # (e.g. on YouTube) instead of falling back to CPU AV1 decoding.
     programs.firefox.profiles.frytak.settings."media.av1.enabled" = false;
 
+    # Show BBM's power state messages (boot, sleep, hibernate) as desktop notifications
+    modules.home.ntfy-desktop = {
+        enable = true;
+        topics = [ "http://bbm:2586/power" ];
+    };
+
     modules.home.displayManagers.wayland.hyprland.extraConfig = ''
         hl.config({
             input = {

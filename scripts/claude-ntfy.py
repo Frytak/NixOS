@@ -173,6 +173,9 @@ def main() -> int:
 
     if event == "Notification":
         notif_type = data.get("notification_type", "")
+        # idle_prompt repeats the Stop notification ~60s later while Claude waits; skip it.
+        if notif_type == "idle_prompt":
+            return 0
         raw_title = (data.get("title") or "").strip()
         title = f"{raw_title} · {project} ({host})" if raw_title else f"Claude needs input · {project} ({host})"
         message = summarize_text(data.get("message") or "Waiting for your input.", max_chars)

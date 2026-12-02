@@ -14,6 +14,7 @@
         ./noctalia.nix
         ./opencode
         ./claude-code.nix
+        ./ntfy-desktop.nix
         ./rmpc
     ];
 }
