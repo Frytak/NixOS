@@ -6,7 +6,7 @@ in
 
 {
     options.modules.system.fonts = {
-        enable = lib.mkEnableOption "Default fonts";
+        enable = lib.mkEnableOption "Default fonts" // { default = config.my.profiles.desktop; };
     };
 
     config = lib.mkIf moduleConfig.enable {

@@ -6,7 +6,7 @@ in
 
 {
     options.modules.system.bluetooth = {
-        enable = lib.mkEnableOption "Default bluetooth";
+        enable = lib.mkEnableOption "Default bluetooth" // { default = config.my.profiles.desktop; };
     };
 
     config = lib.mkIf moduleConfig.enable {

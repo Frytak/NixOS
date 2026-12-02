@@ -6,7 +6,7 @@ in
 
 {
     options.modules.system.ollama = {
-        enable = lib.mkEnableOption "Ollama local LLM server (CUDA)";
+        enable = lib.mkEnableOption "Ollama local LLM server (CUDA)" // { default = config.my.profiles.workstation; };
 
         contextLength = lib.mkOption {
             description = "Default context window (tokens) the Ollama server advertises.";

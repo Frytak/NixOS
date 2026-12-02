@@ -6,8 +6,6 @@ in
 
 {
     options.modules.system.openssh = {
-        enable = lib.mkEnableOption "OpenSSH server";
-
         permitTunnel = lib.mkOption {
             description = "Whether to allow tunneled (VPN) connections.";
             type = lib.types.bool;
@@ -15,7 +13,7 @@ in
         };
     };
 
-    config = lib.mkIf moduleConfig.enable {
+    config = {
         services.openssh = {
             enable = true;
             settings = {

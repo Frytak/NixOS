@@ -1,13 +1,16 @@
-# Default configuration for all users of this device
-{ config, pkgs, ...}:
+# BBM-specific home-manager configuration for frytak (imported from ./default.nix)
+{ ... }:
 
 {
-    imports = [ ../../modules/home ];
-
-    home.packages = with pkgs; [
-        xdg-utils # For apps to be able to interact with XDG
-        swaynotificationcenter
-    ];
+    # Remote desktop over VNC (reach it through an SSH tunnel; it only listens on localhost)
+    services.wayvnc = {
+        enable = true;
+        autoStart = true;
+        settings = {
+            address = "localhost";
+            port = 5900;
+        };
+    };
 
     modules.home.displayManagers.wayland.hyprland.extraConfig = ''
         hl.config({

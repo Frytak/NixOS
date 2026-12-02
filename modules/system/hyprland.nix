@@ -6,7 +6,7 @@ in
 
 {
     options.modules.system.hyprland = {
-        enable = lib.mkEnableOption "Hyprland";
+        enable = lib.mkEnableOption "Hyprland" // { default = config.my.profiles.desktop; };
     };
 
     config = lib.mkIf moduleConfig.enable {

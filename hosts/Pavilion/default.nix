@@ -1,51 +1,31 @@
-{ config, inputs, pkgs, systemName, lib, ... }@args:
+{ config, pkgs, ... }:
 
 {
     imports = [
         ./hardware-configuration.nix
-        ../../modules/system
     ];
 
     system.stateVersion = "26.05";
 
-    programs.steam = {
-        enable = true;
-        gamescopeSession.enable = true;
-        protontricks.enable = true;
-        remotePlay.openFirewall = true;
-        dedicatedServer.openFirewall = true;
+    # No `workstation`: heavy software stays on BBM.
+    my.profiles = {
+        desktop = true;
+        laptop = true;
+        gaming = true;
     };
 
-    # Enable default system configuration
-    modules.system = {
-        boot_loader.enable = true;
-        home-manager.enable = true;
-        nix_settings.enable = true;
-        users.enable = true;
-        locales.enable = true;
-        fonts.enable = true;
-        sound.enable = true;
-        network-manager.enable = true;
-        bluetooth.enable = true;
-        printers.enable = true;
-        hyprland.enable = true;
+    home-manager.users.frytak.imports = [ ./home.nix ];
 
+    modules.system = {
         graphics = {
             enable = true;
             amdgpuBusId = "PCI:5:0:0";
         };
-        openssh = {
-            enable = true;
-            permitTunnel = true;
-        };
-        sops.enable = true;
-        tailscale.enable = true;
-        ntfy.enable = true;
-        avahi.enable = true;
-        databases = {
-            enable = true;
-            mysql.enable = true;
-        };
+        openssh.permitTunnel = true;
+
+        # Needed for studies, without pulling in the whole workstation profile.
+        docker.enable = true;
+        databases.mysql.enable = true;
     };
 
     # Patch i2c_hid / i2c_hid_acpi out-of-tree so the ELAN0718 touchpad
@@ -69,19 +49,8 @@
         ACTION=="add|change", SUBSYSTEM=="i2c", KERNEL=="i2c-ELAN0718:*", ATTR{power/control}="on"
     '';
 
-    # TODO: Tablet drivers
+    # Drawing tablet
     hardware.opentabletdriver.enable = true;
 
     boot.tmp.cleanOnBoot = true;
-
-    services.flatpak.enable = true;
-
-    virtualisation.docker.enable = true;
-
-    services = {
-        input-remapper.enable = true;
-        logmein-hamachi.enable = true;
-        upower.enable = true;
-        power-profiles-daemon.enable = true;
-    };
 }

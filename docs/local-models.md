@@ -1,3 +1,6 @@
+> **⚠️ Outdated.** The models listed below no longer match the opencode config in
+> `modules/home/opencode`. This document needs to be revised.
+
 # Local models
 
 Ollama runs as a CUDA systemd service (`modules.system.ollama`), listening on

@@ -1,15 +1,7 @@
 { config, lib, pkgs, ... }:
 
-let
-    moduleConfig = config.modules.system.sops;
-in
-
 {
-    options.modules.system.sops = {
-        enable = lib.mkEnableOption "sops-nix secrets management";
-    };
-
-    config = lib.mkIf moduleConfig.enable {
+    config = {
         environment.systemPackages = with pkgs; [
             sops
             age

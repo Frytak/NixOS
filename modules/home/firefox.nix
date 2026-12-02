@@ -1,4 +1,4 @@
-{ config, lib, pkgs, options, inputs, systemName, ... }:
+{ config, lib, pkgs, inputs, ... }:
 
 let
     moduleConfig = config.modules.home.firefox;
@@ -57,13 +57,9 @@ in
                         "media.hardware-video-decoding.force-enabled" = true;
                         "media.rdd-ffmpeg.enabled" = true;
                         "widget.dmabuf.force-enabled" = true;
-                    } // lib.optionalAttrs (systemName == "Pavilion") {
-                        # GTX 1650 (TU117M) has no hardware AV1 decoder, so prefer VP9/H.264
-                        # (e.g. on YouTube) instead of falling back to CPU AV1 decoding.
-                        "media.av1.enabled" = false;
                     };
 
-                    extensions.packages = with inputs.firefox-addons.packages."x86_64-linux"; [
+                    extensions.packages = with inputs.firefox-addons.packages.${pkgs.stdenv.hostPlatform.system}; [
                         ublock-origin
                         darkreader
                         sponsorblock

@@ -1,31 +1,19 @@
-{ lib, pkgs, systemName, inputs, ... }:
+# frytak's configuration on every host. What differs between hosts is gated on
+# the host's profiles (osConfig.my.profiles.*) in the files imported below;
+# things tied to one specific machine live in hosts/<host>/home.nix.
+{ pkgs, inputs, osConfig, ... }:
 
-let
-    USER = "frytak";
-    HOME = "/home/" + USER;
-
-    # God bless them https://stackoverflow.com/a/54505212/16454500
-    recursiveMerge = attrList:
-    let f = attrPath:
-        lib.zipAttrsWith (n: values:
-            if lib.tail values == []
-                then lib.head values
-            else if lib.all lib.isList values
-                then lib.unique (lib.concatLists values)
-            else if lib.all lib.isAttrs values
-                then f (attrPath ++ [n]) values
-            else lib.last values
-        );
-    in f [] attrList;
-in
-
-recursiveMerge [{
-    imports = [ ./sops.nix ];
+{
+    imports = [
+        ./sops.nix
+        ./gaming.nix
+        ./workstation.nix
+    ];
 
     home = {
         stateVersion = "25.05";
-        username = USER;
-        homeDirectory = HOME;
+        username = "frytak";
+        homeDirectory = "/home/frytak";
         sessionVariables = {
             EDITOR = "nvim";
             QT_QPA_PLATFORM = "wayland";
@@ -33,63 +21,10 @@ recursiveMerge [{
         };
     };
 
-    programs = {
-        direnv = {
-            enable = true;
-            enableBashIntegration = true;
-            nix-direnv.enable = true;
-        };
-
-        bash = {
-            enable = true;
-            shellAliases.l = "eza -alh --icons always --git --group-directories-first";
-        };
-
-        tmux = {
-            enable = true;
-            terminal = "tmux-256color";
-            escapeTime = 10;
-            extraConfig = ''
-                set -s extended-keys always
-                set -s extended-keys-format csi-u
-                set -as terminal-features 'xterm*:extkeys'
-                set -as terminal-features 'alacritty*:extkeys'
-                bind -n C-Escape send-keys -H 1b 5b 32 37 3b 39 75
-                bind Escape send-keys -H 1b 5b 32 37 3b 39 75
-            '';
-        };
-    };
-
-    programs.vicinae = {
-        enable = true;
-        systemd = {
-            enable = true;
-            autoStart = true;
-        };
-
-        settings = {
-            font = {
-                family = "JetBrains Mono";
-            };
-            window = {
-                opacity = 0.9;
-            };
-            keybinds = {
-                "action.copy" = "control+C";
-            };
-        };
-
-        extensions = with inputs.vicinae-extensions.packages.${pkgs.stdenv.hostPlatform.system}; [
-            # TODO: uncomment when they decide to stop removing attrs randomly
-            #bluetooth
-            nix
-            firefox
-            hypr-keybinds
-            wifi-commander
-        ];
-    };
-
     home.packages = with pkgs; [
+        xdg-utils # For apps to be able to interact with XDG
+        swaynotificationcenter
+
         unar
         zip
         rsync
@@ -106,26 +41,17 @@ recursiveMerge [{
         pinta
         kdePackages.kolourpaint
 
-        vesktop
         discord
         qbittorrent
-        mgba
         telegram-desktop
         v4l-utils
         coppwr
-        (prismlauncher.override {
-            additionalLibs = [ libxkbcommon libdecor ];
-        })
         nautilus
-        android-studio
-        inkscape
         linux-wifi-hotspot
         zathura # PDF viewer (also needed for nvim LaTeX)
-        everest-mons
         ripgrep
         teams-for-linux
         tigervnc
-        zulu25 # Java 25
         clapper
         unstable.codex
         lazygit
@@ -142,6 +68,86 @@ recursiveMerge [{
             (builtins.readFile ../../scripts/wake-bbm.sh))
     ];
 
+    programs = {
+        direnv = {
+            enable = true;
+            enableBashIntegration = true;
+            nix-direnv.enable = true;
+        };
+
+        bash = {
+            enable = true;
+            shellAliases.l = "eza -alh --icons always --git --group-directories-first";
+
+            bashrcExtra = ''
+                # Auto-start Hyprland on TTY1
+                # Check the real tty rather than $XDG_VTNR: env vars like XDG_VTNR=1 leak into
+                # tmux panes / SSH sessions, which would otherwise exec uwsm and die instantly.
+                if [[ $- == *i* ]] && [ "$(tty)" = /dev/tty1 ] && uwsm check may-start -q; then
+                    exec uwsm start hyprland-uwsm.desktop
+                fi
+            '';
+        };
+
+        tmux = {
+            enable = true;
+            terminal = "tmux-256color";
+            escapeTime = 10;
+            extraConfig = ''
+                set -s extended-keys always
+                set -s extended-keys-format csi-u
+                set -as terminal-features 'xterm*:extkeys'
+                set -as terminal-features 'alacritty*:extkeys'
+                bind -n C-Escape send-keys -H 1b 5b 32 37 3b 39 75
+                bind Escape send-keys -H 1b 5b 32 37 3b 39 75
+            '';
+        };
+
+        eza = {
+            enable = true;
+            enableBashIntegration = false;
+            icons = "always";
+            extraOptions = [ "--group-directories-first" ];
+            git = true;
+        };
+
+        obs-studio = {
+            enable = true;
+            plugins = with pkgs.obs-studio-plugins; [
+                droidcam-obs
+            ];
+        };
+
+        vicinae = {
+            enable = true;
+            systemd = {
+                enable = true;
+                autoStart = true;
+            };
+
+            settings = {
+                font = {
+                    family = "JetBrains Mono";
+                };
+                window = {
+                    opacity = 0.9;
+                };
+                keybinds = {
+                    "action.copy" = "control+C";
+                };
+            };
+
+            extensions = with inputs.vicinae-extensions.packages.${pkgs.stdenv.hostPlatform.system}; [
+                # TODO: uncomment when they decide to stop removing attrs randomly
+                #bluetooth
+                nix
+                firefox
+                hypr-keybinds
+                wifi-commander
+            ];
+        };
+    };
+
     modules.home = {
         frytak-nixvim.enable = true;
         git.enable = true;
@@ -149,12 +155,17 @@ recursiveMerge [{
         alacritty.enable = true;
         firefox.enable = true;
         ranger.enable = true;
-        opencode.enable = true;
         claude-code.enable = true;
+
+        opencode = {
+            enable = true;
+            # Local model providers only make sense where Ollama actually runs.
+            localOllama.enable = osConfig.services.ollama.enable;
+        };
 
         noctalia = {
             enable = true;
-            wallpaper = import ./current-wallpaper.nix;
+            wallpaper = "/etc/nixos/wallpapers/misty_forest_1920x1080.png";
         };
 
         rmpc = {
@@ -209,11 +220,6 @@ recursiveMerge [{
             '';
         };
 
-        games = {
-            enable = true;
-            steam.enable = true;
-        };
-
         ssh = {
             enable = true;
             ssh-agent.enable = true;
@@ -228,15 +234,6 @@ recursiveMerge [{
             '';
         };
     };
-
-    programs.bash.bashrcExtra = ''
-        # Auto-start Hyprland on TTY1
-        # Check the real tty rather than $XDG_VTNR: env vars like XDG_VTNR=1 leak into
-        # tmux panes / SSH sessions, which would otherwise exec uwsm and die instantly.
-        if [[ $- == *i* ]] && [ "$(tty)" = /dev/tty1 ] && uwsm check may-start -q; then
-            exec uwsm start hyprland-uwsm.desktop
-        fi
-    '';
 
     # Themes
     home.pointerCursor = {
@@ -260,50 +257,4 @@ recursiveMerge [{
             name = "Adwaita";
         };
     };
-
-    programs = {
-        eza = {
-            enable = true;
-            enableBashIntegration = false;
-            icons = "always";
-            extraOptions = [ "--group-directories-first" ];
-            git = true;
-        };
-
-        obs-studio = {
-            enable = true;
-            plugins = with pkgs.obs-studio-plugins; [
-                droidcam-obs
-            ];
-        };
-    };
 }
-
-# System specific user configuration.
-(if (systemName == "BBM") then
-    {
-        home.packages = with pkgs; [
-            davinci-resolve
-            figma-linux
-            blender
-            unstable.lmstudio
-            unstable.ollama-cuda
-            #unstable.osu-lazer
-        ];
-
-        services.wayvnc = {
-            enable = true;
-            autoStart = true;
-            settings = {
-                address = "localhost";
-                port = 5900;
-            };
-        };
-    }
-else if (systemName == "Pavilion") then
-    {
-    }
-else
-    lib.warn "User `${USER}` has no configuration for system `${systemName}`."
-    { }
-)]

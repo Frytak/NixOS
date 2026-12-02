@@ -62,8 +62,6 @@ in
 
 {
     options.modules.system.ntfy = {
-        enable = lib.mkEnableOption "Local ntfy-sh notification server";
-
         port = lib.mkOption {
             type = lib.types.port;
             default = 2586;
@@ -87,7 +85,7 @@ in
         };
     };
 
-    config = lib.mkIf moduleConfig.enable (lib.mkMerge [
+    config = lib.mkMerge [
         {
             services.ntfy-sh = {
                 enable = true;
@@ -131,5 +129,5 @@ in
 
             environment.etc."systemd/system-sleep/ntfy-power".source = sleepHook;
         })
-    ]);
+    ];
 }

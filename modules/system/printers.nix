@@ -6,7 +6,7 @@ in
 
 {
     options.modules.system.printers = {
-        enable = lib.mkEnableOption "Printers";
+        enable = lib.mkEnableOption "Printers" // { default = config.my.profiles.desktop; };
     };
 
     config = lib.mkIf moduleConfig.enable {

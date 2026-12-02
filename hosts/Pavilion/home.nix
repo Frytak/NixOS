@@ -1,15 +1,15 @@
-# Default configuration for all users of this device
-{ inputs, pkgs, ...}:
+# Pavilion-specific home-manager configuration for frytak (imported from ./default.nix)
+{ pkgs, ...}:
 
 {
-    imports = [ ../../modules/home ];
-
     home.packages = with pkgs; [
-        xdg-utils # For apps to be able to interact with XDG
-        swaynotificationcenter
         wl-kbptr
         wlrctl
     ];
+
+    # GTX 1650 (TU117M) has no hardware AV1 decoder, so prefer VP9/H.264
+    # (e.g. on YouTube) instead of falling back to CPU AV1 decoding.
+    programs.firefox.profiles.frytak.settings."media.av1.enabled" = false;
 
     modules.home.displayManagers.wayland.hyprland.extraConfig = ''
         hl.config({

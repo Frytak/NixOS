@@ -1,43 +1,21 @@
-{ config, inputs, lib, systemName, self, ... }:
-
-let
-    moduleConfig = config.modules.system.home-manager;
-in
+{ inputs, self, ... }:
 
 {
-    options.modules.system.home-manager = {
-        enable = lib.mkEnableOption "Home-manager";
-    };
+    home-manager = {
+        useGlobalPkgs = true;
+        useUserPackages = true;
 
-    config = lib.mkIf moduleConfig.enable {
-        home-manager = {
-            useGlobalPkgs = true;
-            useUserPackages = true;
+        # Available to every user. Home modules are off until a user enables
+        # them; host/profile facts are read through `osConfig`.
+        sharedModules = [
+            ../home
+            inputs.frytak-nixvim.homeModules.default
+            inputs.noctalia.homeModules.default
+            inputs.sops-nix.homeManagerModules.sops
+        ];
 
-            sharedModules = [
-                inputs.frytak-nixvim.homeModules.default
-                inputs.noctalia.homeModules.default
-                inputs.sops-nix.homeManagerModules.sops
-            ];
-
-            extraSpecialArgs = {
-                inherit self;
-                inherit inputs;
-                inherit systemName;
-            };
-
-            # Set up home-manager host and user configurations
-            users = let
-                user = user: {
-                    ${user} = {
-                        imports = [
-                            "${self}/hosts/${systemName}/home.nix"
-                            "${self}/users/${user}"
-                        ];
-                    };
-                };
-            in (user "root")
-            // (user "frytak");
+        extraSpecialArgs = {
+            inherit self inputs;
         };
     };
 }

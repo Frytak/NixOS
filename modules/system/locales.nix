@@ -1,15 +1,7 @@
 { config, lib, ... }:
 
-let
-    moduleConfig = config.modules.system.locales;
-in
-
 {
-    options.modules.system.locales = {
-        enable = lib.mkEnableOption "Default locales";
-    };
-
-    config = lib.mkIf moduleConfig.enable {
+    config = {
         # Set up locales.
         time.timeZone = "Europe/Warsaw";
         i18n = {

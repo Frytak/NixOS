@@ -1,15 +1,7 @@
 { config, lib, inputs, ... }:
 
-let
-    moduleConfig = config.modules.system.nix_settings;
-in
-
 {
-    options.modules.system.nix_settings = {
-        enable = lib.mkEnableOption "Nix settings, pinned registry and binary caches";
-    };
-
-    config = lib.mkIf moduleConfig.enable {
+    config = {
         nixpkgs.config.allowUnfree = true;
 
         nix.settings = {

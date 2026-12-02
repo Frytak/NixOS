@@ -2,23 +2,25 @@
 
 let
     moduleConfig = config.modules.system.databases;
+    workstation = config.my.profiles.workstation;
 in
 
 {
     options.modules.system.databases = {
-        enable = lib.mkEnableOption "Databases (PostgreSQL)";
-
-        mysql = {
-            enable = lib.mkEnableOption "MariaDB (MySQL-compatible)";
-        };
+        postgresql.enable = lib.mkEnableOption "PostgreSQL" // { default = workstation; };
+        mysql.enable = lib.mkEnableOption "MariaDB (MySQL-compatible)" // { default = workstation; };
     };
 
-    config = lib.mkIf moduleConfig.enable {
-        services.postgresql.enable = true;
+    config = lib.mkMerge [
+        (lib.mkIf moduleConfig.postgresql.enable {
+            services.postgresql.enable = true;
+        })
 
-        services.mysql = lib.mkIf moduleConfig.mysql.enable {
-            enable = true;
-            package = pkgs.mariadb;
-        };
-    };
+        (lib.mkIf moduleConfig.mysql.enable {
+            services.mysql = {
+                enable = true;
+                package = pkgs.mariadb;
+            };
+        })
+    ];
 }

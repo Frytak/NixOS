@@ -11,3 +11,6 @@ result-*
 
 # Temporary files
 *.tmp
+
+# Python bytecode
+__pycache__/

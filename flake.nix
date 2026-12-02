@@ -31,11 +31,6 @@
             inputs.nixpkgs.follows = "nixpkgs";
         };
 
-        delta-solver = {
-            url = "git+file:///home/frytak/ProgrammingProjects/DeltaSolverMCP";
-            inputs.nixpkgs.follows = "nixpkgs";
-        };
-
         helium = {
             url = "github:schembriaiden/helium-browser-nix-flake";
             inputs.nixpkgs.follows = "nixpkgs";
@@ -45,11 +40,6 @@
             url = "github:Mic92/sops-nix";
             inputs.nixpkgs.follows = "nixpkgs";
         };
-
-        #delta-solver = {
-        #    url = "git+ssh://git@github.com/Frytak/DeltaSolverMCP";
-        #    inputs.nixpkgs.follows = "nixpkgs";
-        #};
     };
     
     outputs = { self, nixpkgs, home-manager, ... }@inputs:
@@ -58,28 +48,24 @@
             (import ./overlays { inherit inputs; })
             inputs.helium.overlays.default
         ];
+
+        # A host is just a directory under ./hosts. What it runs is decided by
+        # the `my.profiles.*` it turns on (see modules/system/profiles.nix).
+        mkHost = hostName: nixpkgs.lib.nixosSystem {
+            modules = [
+                ./modules/system
+                ./hosts/${hostName}
+                home-manager.nixosModules.home-manager
+                inputs.sops-nix.nixosModules.sops
+                {
+                    networking.hostName = hostName;
+                    nixpkgs.overlays = overlays;
+                }
+            ];
+            specialArgs = { inherit self inputs; };
+        };
     in
     {
-        nixosConfigurations = let
-            system = systemName: {
-                ${systemName} = nixpkgs.lib.nixosSystem {
-                    modules = [
-                        ./modules/system/nixos_manager.nix
-                        ./hosts/${systemName}
-                        home-manager.nixosModules.home-manager
-                        inputs.sops-nix.nixosModules.sops
-                        {
-                            nixpkgs.overlays = overlays;
-                        }
-                    ];
-                    specialArgs = {
-                        inherit self;
-                        inherit inputs;
-                        inherit systemName;
-                    };
-                };
-            };
-        in (system "BBM")
-        // (system "Pavilion");
+        nixosConfigurations = nixpkgs.lib.genAttrs [ "BBM" "Pavilion" ] mkHost;
     };
 }
