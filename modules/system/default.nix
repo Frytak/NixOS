@@ -30,6 +30,7 @@
         ./databases.nix
         ./desktop.nix
         ./docker.nix
+        ./documentation.nix
         ./fonts.nix
         ./gaming.nix
         ./hyprland.nix
