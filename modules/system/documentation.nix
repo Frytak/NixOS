@@ -16,7 +16,7 @@ in
             # Installs the `devman` outputs of system packages (e.g. section 3 pages shipped by libraries).
             dev.enable = true;
             # Builds the whatis database so `man -k` / `apropos` work; adds some time to each rebuild.
-            man.generateCaches = true;
+            man.cache.enable = true;
         };
 
         environment.systemPackages = with pkgs; [
