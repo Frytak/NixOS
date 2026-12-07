@@ -1,24 +1,29 @@
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
-    moduleConfig = config.modules.home.games;
+  moduleConfig = config.modules.home.games;
 in
 
 {
-    options.modules.home.games = {
-        enable = lib.mkEnableOption "games";
-        steam.enable = lib.mkEnableOption "steam";
-    };
-    
-    config = lib.mkIf moduleConfig.enable {
-        home.packages = with pkgs; [
-            protonup-ng
-            lutris
-            bottles
-        ];
+  options.modules.home.games = {
+    enable = lib.mkEnableOption "games";
+    steam.enable = lib.mkEnableOption "steam";
+  };
 
-        home.sessionVariables = lib.mkIf moduleConfig.steam.enable {
-            STEAM_EXTRA_COMPAT_TOOLS_PATH = "\${HOME}/.steam/root/compatibilitytools.d";
-        };
+  config = lib.mkIf moduleConfig.enable {
+    home.packages = with pkgs; [
+      protonup-ng
+      lutris
+      bottles
+    ];
+
+    home.sessionVariables = lib.mkIf moduleConfig.steam.enable {
+      STEAM_EXTRA_COMPAT_TOOLS_PATH = "\${HOME}/.steam/root/compatibilitytools.d";
     };
+  };
 }

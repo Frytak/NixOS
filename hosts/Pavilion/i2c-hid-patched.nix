@@ -5,9 +5,9 @@
 
 kernel.stdenv.mkDerivation {
   pname = "i2c-hid-patched";
-  version = kernel.version;
+  inherit (kernel) version;
 
-  src = kernel.src;
+  inherit (kernel) src;
 
   dontPatchELF = true;
 

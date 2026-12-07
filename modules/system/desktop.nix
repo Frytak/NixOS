@@ -4,10 +4,10 @@
 { config, lib, ... }:
 
 {
-    config = lib.mkIf config.my.profiles.desktop {
-        services.gnome.gnome-keyring.enable = true;
-        security.pam.services.login.enableGnomeKeyring = true;
+  config = lib.mkIf config.my.profiles.desktop {
+    services.gnome.gnome-keyring.enable = true;
+    security.pam.services.login.enableGnomeKeyring = true;
 
-        services.input-remapper.enable = true;
-    };
+    services.input-remapper.enable = true;
+  };
 }

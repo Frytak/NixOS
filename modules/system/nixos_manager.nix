@@ -4,12 +4,15 @@ let
   GROUP = "nixos_manager";
 in
 {
-  users.groups.${GROUP} = {};
+  users.groups.${GROUP} = { };
 
   system.activationScripts.nixosManagerPerms = {
     # Ensure this script runs after users and groups are set up by the system
-    deps = [ "users" "groups" ];
-    
+    deps = [
+      "users"
+      "groups"
+    ];
+
     text = ''
       # Set ownership
       ${pkgs.coreutils}/bin/chown -R root:${GROUP} /etc/nixos

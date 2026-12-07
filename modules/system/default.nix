@@ -8,55 +8,55 @@
 { pkgs, ... }:
 
 {
-    imports = [
-        ./profiles.nix
+  imports = [
+    ./profiles.nix
 
-        # Core
-        ./avahi.nix
-        ./boot_loader.nix
-        ./home_manager.nix
-        ./locales.nix
-        ./network_manager.nix
-        ./nix_settings.nix
-        ./nixos_manager.nix
-        ./ntfy.nix
-        ./openssh.nix
-        ./sops.nix
-        ./tailscale.nix
-        ./users.nix
+    # Core
+    ./avahi.nix
+    ./boot_loader.nix
+    ./home_manager.nix
+    ./locales.nix
+    ./network_manager.nix
+    ./nix_settings.nix
+    ./nixos_manager.nix
+    ./ntfy.nix
+    ./openssh.nix
+    ./sops.nix
+    ./tailscale.nix
+    ./users.nix
 
-        # Profile-driven
-        ./bluetooth.nix
-        ./databases.nix
-        ./desktop.nix
-        ./docker.nix
-        ./documentation.nix
-        ./fonts.nix
-        ./gaming.nix
-        ./hyprland.nix
-        ./laptop.nix
-        ./ollama.nix
-        ./printers.nix
-        ./sound.nix
+    # Profile-driven
+    ./bluetooth.nix
+    ./databases.nix
+    ./desktop.nix
+    ./docker.nix
+    ./documentation.nix
+    ./fonts.nix
+    ./gaming.nix
+    ./hyprland.nix
+    ./laptop.nix
+    ./ollama.nix
+    ./printers.nix
+    ./sound.nix
 
-        # Hardware
-        ./graphics.nix
-    ];
+    # Hardware
+    ./graphics.nix
+  ];
 
-    # Remove unecessary preinstalled packages.
-    environment.defaultPackages = [ ];
-    services.xserver.desktopManager.xterm.enable = false;
+  # Remove unecessary preinstalled packages.
+  environment.defaultPackages = [ ];
+  services.xserver.desktopManager.xterm.enable = false;
 
-    environment.systemPackages = with pkgs; [
-        vim
-        neovim
-        git
-    ];
+  environment.systemPackages = with pkgs; [
+    vim
+    neovim
+    git
+  ];
 
-    programs.nh = {
-        enable = true;
-        clean.enable = true;
-        clean.extraArgs = "--keep-since 4d --keep 15 --no-gcroots";
-        flake = "/etc/nixos";
-    };
+  programs.nh = {
+    enable = true;
+    clean.enable = true;
+    clean.extraArgs = "--keep-since 4d --keep 15 --no-gcroots";
+    flake = "/etc/nixos";
+  };
 }

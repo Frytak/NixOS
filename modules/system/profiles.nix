@@ -9,10 +9,10 @@
 { lib, ... }:
 
 {
-    options.my.profiles = {
-        desktop = lib.mkEnableOption "graphical desktop (Hyprland, sound, bluetooth, printing, fonts)";
-        laptop = lib.mkEnableOption "laptop power management";
-        gaming = lib.mkEnableOption "Steam and other games";
-        workstation = lib.mkEnableOption "heavy software (creative suites, IDEs, local LLMs, databases, docker)";
-    };
+  options.my.profiles = {
+    desktop = lib.mkEnableOption "graphical desktop (Hyprland, sound, bluetooth, printing, fonts)";
+    laptop = lib.mkEnableOption "laptop power management";
+    gaming = lib.mkEnableOption "Steam and other games";
+    workstation = lib.mkEnableOption "heavy software (creative suites, IDEs, local LLMs, databases, docker)";
+  };
 }

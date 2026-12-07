@@ -1,14 +1,14 @@
-{ config, lib, pkgs, ... }:
+{ pkgs, ... }:
 
 {
-    config = {
-        environment.systemPackages = with pkgs; [
-            sops
-            age
-            ssh-to-age
-        ];
+  config = {
+    environment.systemPackages = with pkgs; [
+      sops
+      age
+      ssh-to-age
+    ];
 
-        # Decrypt system-level secrets using each host's OpenSSH Ed25519 host key.
-        sops.age.sshKeyPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];
-    };
+    # Decrypt system-level secrets using each host's OpenSSH Ed25519 host key.
+    sops.age.sshKeyPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];
+  };
 }

@@ -1,7 +1,7 @@
-{...}:
+{ ... }:
 
 {
-    imports = [
-        ./wayland
-    ];
+  imports = [
+    ./wayland
+  ];
 }

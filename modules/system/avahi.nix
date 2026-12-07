@@ -1,11 +1,11 @@
-{ config, lib, ... }:
+_:
 
 {
-    config = {
-        services.avahi = {
-            enable = true;
-            nssmdns4 = true;
-            openFirewall = true;
-        };
+  config = {
+    services.avahi = {
+      enable = true;
+      nssmdns4 = true;
+      openFirewall = true;
     };
+  };
 }

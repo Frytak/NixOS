@@ -4,14 +4,26 @@
 { pkgs, ... }:
 
 {
-    users.users.frytak = {
-        isNormalUser = true;
-        shell = pkgs.bashInteractive;
-        extraGroups = [ "nixos_manager" "wheel" "networkmanager" "docker" "jackaudio" "scanner" "lp" "adbusers" "audio" "video" "uinput"];
-    };
+  users.users.frytak = {
+    isNormalUser = true;
+    shell = pkgs.bashInteractive;
+    extraGroups = [
+      "nixos_manager"
+      "wheel"
+      "networkmanager"
+      "docker"
+      "jackaudio"
+      "scanner"
+      "lp"
+      "adbusers"
+      "audio"
+      "video"
+      "uinput"
+    ];
+  };
 
-    home-manager.users = {
-        root.imports = [ ../../users/root ];
-        frytak.imports = [ ../../users/frytak ];
-    };
+  home-manager.users = {
+    root.imports = [ ../../users/root ];
+    frytak.imports = [ ../../users/frytak ];
+  };
 }

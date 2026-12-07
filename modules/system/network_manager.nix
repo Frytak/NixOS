@@ -1,11 +1,11 @@
-{ config, lib, pkgs, ... }:
+_:
 
 {
-    config = {
-        networking.networkmanager.enable = true;
-        networking.firewall = {
-            enable = true;
-            checkReversePath = "loose";
-        };
+  config = {
+    networking.networkmanager.enable = true;
+    networking.firewall = {
+      enable = true;
+      checkReversePath = "loose";
     };
+  };
 }
