@@ -34,7 +34,9 @@ This repository is the NixOS + home-manager configuration for two machines,
 ## Layout
 
 ```text
-flake.nix                 inputs, overlays, mkHost: one nixosConfiguration per hosts/<name>
+flake.nix                 inputs, overlays, mkHost; formatter, checks, dev shell, git hooks
+.envrc                    `use flake`: direnv enters the dev shell, which installs the git hooks
+.git-blame-ignore-revs    the bulk reformat commit, hidden from `git blame`
 overlays/default.nix      package overrides and `pkgs.unstable`
 hosts/<Host>/
   default.nix             profiles, hardware options, machine-only system config
@@ -49,7 +51,7 @@ scripts/                  shell/Python scripts packaged by Nix modules (see docs
 secrets/secrets.yaml      sops-encrypted secrets (.sops.yaml lists the recipients)
 wallpapers/               images referenced by absolute /etc/nixos path
 docs/                     reference docs for agents and humans
-rebuild.sh                auto-commit + `nh os switch` for the current host
+rebuild.sh                auto-commit + `nh os switch` for the current host (or the one given)
 ```
 
 ## Where does a change go?
@@ -108,8 +110,11 @@ When you change code, update or delete any comment it makes wrong.
 
 ## Code style
 
-- 4-space indentation, matching the existing files. Don't reformat files you are
-  not otherwise changing; a formatter run is its own commit.
+- Formatting is whatever `nix fmt` produces: nixfmt (2-space indentation),
+  plus deadnix and statix fixes. Run `nix fmt` before committing; the
+  pre-commit hook rejects unformatted files. Don't format by hand to match.
+- Text inside `''...''` strings (embedded shell, Lua, config files) is not
+  touched by the formatter; indent it consistently within the string.
 - Every module reads its options through a `moduleConfig` binding:
   `let moduleConfig = config.modules.<system|home>.<name>; in`.
 - Keep `with pkgs;` inside the list it applies to, never at file top.
@@ -123,6 +128,9 @@ Flakes only see files tracked by git. **`git add` new files before evaluating**,
 or Nix reports them as missing.
 
 ```sh
+# Format (also fixes deadnix/statix findings)
+nix fmt
+
 # Fast: evaluate both hosts (catches option and type errors)
 nix eval --raw .#nixosConfigurations.BBM.config.system.build.toplevel.drvPath
 nix eval --raw .#nixosConfigurations.Pavilion.config.system.build.toplevel.drvPath
@@ -134,7 +142,14 @@ nh os build . -H Pavilion
 # Inspect a resulting value
 nix eval .#nixosConfigurations.BBM.config.services.openssh.settings
 nix eval .#nixosConfigurations.Pavilion.config.home-manager.users.frytak.home.packages --apply 'map (p: p.name)'
+
+# Everything the pre-push hook runs: formatting check + full build of every host
+nix flake check
 ```
+
+For a pure refactor or formatting change, compare
+`config.system.build.toplevel.drvPath` of both hosts before and after: if
+neither changed, the systems are identical.
 
 Always evaluate **both** hosts: shared modules and profile defaults affect
 both. Build at least the host(s) whose closure changed. Hand activation to the
@@ -143,9 +158,25 @@ it.
 
 ## Git
 
-- `rebuild.sh` runs `git add .` and makes an `Auto-commit: <date>` commit of
-  anything uncommitted before switching. Commit your own work first so it gets
-  a real message.
+Git hooks are installed into `.git/hooks` by the dev shell (`nix develop`, or
+direnv via `.envrc`). They are:
+
+| Hook | Runs | Fails when |
+| --- | --- | --- |
+| pre-commit | treefmt (nixfmt, deadnix, statix) | a staged file isn't formatted |
+| commit-msg | convco | the message isn't Conventional Commits |
+| pre-push | `nix flake check` on the pushed commit | formatting check fails or any host doesn't build |
+
+Never bypass them with `--no-verify`. If a hook fails, fix the cause. The
+pre-push check builds the committed state, not the working tree, so commit
+everything that the push needs first. While any hook runs, the hook runner
+(prek) stashes unstaged changes and restores them afterwards: don't edit files
+during a `git push` (it can take minutes).
+
+- `rebuild.sh` runs `git add .` and commits anything uncommitted as
+  `chore(rebuild): auto-commit <timestamp>` before switching, and stops if the
+  hooks reject the commit. Commit your own work first so it gets a real
+  message.
 - Agent commits use Conventional Commits with the area as scope:
   `feat(hyprland): ...`, `fix(pavilion): ...`, `build(flake): update inputs`.
 - One logical change per commit. A `flake.lock` update is always its own commit.

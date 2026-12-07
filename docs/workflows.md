@@ -4,13 +4,25 @@ Step-by-step recipes. Every recipe ends with the same verification:
 
 ```sh
 git add -A                                   # flakes ignore untracked files
+nix fmt
 nix eval --raw .#nixosConfigurations.BBM.config.system.build.toplevel.drvPath
 nix eval --raw .#nixosConfigurations.Pavilion.config.system.build.toplevel.drvPath
 nh os build . -H <Host>                       # for each host whose closure changed
 ```
 
-Then commit (Conventional Commits) and tell the user how to activate it:
-`./rebuild.sh` on the target host, or `./rebuild.sh <Host>`.
+Then commit (Conventional Commits; the hooks check formatting and the message)
+and tell the user how to activate it: `./rebuild.sh` on the target host, or
+`./rebuild.sh <Host>`. `git push` runs `nix flake check`, which builds every
+host; expect it to take a while after an input update.
+
+## Set up the dev shell and hooks
+
+`cd /etc/nixos && direnv allow` once (or `nix develop` each time). Entering the
+shell installs the git hooks into `.git/hooks` and puts `treefmt` and `prek`
+(the hook runner) on PATH. Run a hook by hand with
+`prek run --all-files` or `prek run --hook-stage pre-push --all-files`. To make
+`git blame` skip the bulk reformat:
+`git config blame.ignoreRevsFile .git-blame-ignore-revs`.
 
 ## Find option and package names
 

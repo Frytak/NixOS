@@ -18,6 +18,17 @@ flake.nix
    └─ { networking.hostName = "<Host>"; nixpkgs.overlays = [ ./overlays helium ]; }
 ```
 
+The flake uses flake-parts. Besides `nixosConfigurations` it outputs, for
+`x86_64-linux` only:
+
+- `formatter` / `checks.treefmt`: treefmt with nixfmt, deadnix and statix. The
+  nixfmt it runs is a wrapper that writes into the existing file, because
+  stock nixfmt cannot keep the root owner of files in `/etc/nixos`.
+- `checks.<Host>`: each host's `system.build.toplevel`, so `nix flake check`
+  builds every system.
+- `checks.pre-commit` and `devShells.default`, which installs the git hooks
+  (see the Git section of `AGENTS.md`).
+
 `mkHost` is generic: a host is a directory under `hosts/` plus its name in the
 `genAttrs` list in `flake.nix`. `specialArgs` passes `self` and `inputs` to every
 NixOS module; `home-manager.extraSpecialArgs` passes the same to home modules.
@@ -70,22 +81,26 @@ Options live under `modules.system.<name>`. A new module must be added to the
 
 ```nix
 # <One or two lines on what this is for, if the name doesn't say it.>
-{ config, lib, pkgs, ... }:
+{ config, lib, ... }:
 
 let
-    moduleConfig = config.modules.system.<name>;
+  moduleConfig = config.modules.system.<name>;
 in
-
 {
-    options.modules.system.<name> = {
-        enable = lib.mkEnableOption "<description>" // { default = config.my.profiles.<profile>; };
+  options.modules.system.<name> = {
+    enable = lib.mkEnableOption "<description>" // {
+      default = config.my.profiles.<profile>;
     };
+  };
 
-    config = lib.mkIf moduleConfig.enable {
-        # ...
-    };
+  config = lib.mkIf moduleConfig.enable {
+    # ...
+  };
 }
 ```
+
+Add `pkgs` to the arguments only when the module uses it; deadnix removes
+unused ones. Run `nix fmt` rather than matching the layout by hand.
 
 Leave out the `// { default = ...; }` for a hardware or opt-in module.
 
