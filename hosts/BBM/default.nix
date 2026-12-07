@@ -30,7 +30,13 @@
     options v4l2loopback devices=1 video_nr=1 card_label="OBS Cam" exclusive_caps=1
   '';
 
-  services.cloudflare-warp.enable = true;
+  # pkg.cloudflareclient.com keeps only recent releases in its apt pool and the
+  # package is unfree (not in cache.nixos.org), so the version pinned by stable
+  # nixpkgs stops downloading; unstable tracks the current release.
+  services.cloudflare-warp = {
+    enable = true;
+    package = pkgs.unstable.cloudflare-warp;
+  };
 
   services.resolved.enable = true;
   networking.nameservers = [
