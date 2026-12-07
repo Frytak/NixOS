@@ -119,6 +119,36 @@
               nix flake check --print-build-logs "git+file://$root?rev=$rev"
             '';
           };
+
+          # nixfmt replaces each file with a new one and then restores its
+          # owner, which fails for users who can write to /etc/nixos only
+          # through the nixos_manager group (files there are owned by root,
+          # see modules/system/nixos_manager.nix). Writing the result back into
+          # the existing file keeps its owner, group and ACLs.
+          nixfmtInPlace = pkgs.writeShellApplication {
+            name = "nixfmt";
+            runtimeInputs = [
+              pkgs.nixfmt
+              pkgs.coreutils
+            ];
+            text = ''
+              flags=()
+              files=()
+              for arg in "$@"; do
+                case "$arg" in
+                  -*) flags+=("$arg") ;;
+                  *) files+=("$arg") ;;
+                esac
+              done
+
+              tmp="$(mktemp)"
+              trap 'rm -f "$tmp"' EXIT
+              for file in "''${files[@]}"; do
+                nixfmt "''${flags[@]}" - < "$file" > "$tmp"
+                cmp -s "$tmp" "$file" || cat "$tmp" > "$file"
+              done
+            '';
+          };
         in
         {
           # Building each host's system closure is what proves the
@@ -135,7 +165,10 @@
 
           # Provides `nix fmt` and `checks.treefmt`.
           treefmt = {
-            programs.nixfmt.enable = true;
+            programs.nixfmt = {
+              enable = true;
+              package = nixfmtInPlace;
+            };
             programs.deadnix.enable = true;
             programs.statix.enable = true;
           };
