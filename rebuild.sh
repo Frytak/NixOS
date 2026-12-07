@@ -16,7 +16,13 @@ git add .
 if git diff --staged --quiet; then
     echo "No new changes to commit."
 else
-    git commit -m "Auto-commit: $(date)" > /dev/null
+    # The commit-msg hook (convco) requires a Conventional Commits message, and
+    # the pre-commit hook rejects unformatted files; stop rather than rebuild
+    # from a state that is not committed.
+    if ! git commit -m "chore(rebuild): auto-commit $(date -Iseconds)" > /dev/null; then
+        echo -e "${RED}[Commit failed, run 'nix fmt' and retry]${NC}"
+        exit 1
+    fi
     echo -e "${GREEN}[Committed current configuration]${NC}"
 fi
 

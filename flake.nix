@@ -1,71 +1,160 @@
 {
-    description = "Configuration of Frytak's NixOS.";
-    
-    inputs = {
-        nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
-        nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
-        
-        home-manager = {
-            url = "github:nix-community/home-manager/release-26.05";
-            inputs.nixpkgs.follows = "nixpkgs";
-        };
+  description = "NixOS and home-manager configuration for Frytak's machines (BBM, Pavilion).";
 
-        firefox-addons = {
-            url = "gitlab:rycee/nur-expressions?dir=pkgs/firefox-addons";
-            inputs.nixpkgs.follows = "nixpkgs";
-        };
+  inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
+    nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
+    flake-parts.url = "github:hercules-ci/flake-parts";
 
-        frytak-nixvim = {
-            url = "github:Frytak/NixvimConfig";
-            inputs.nixpkgs.follows = "nixpkgs";
-            inputs.home-manager.follows = "home-manager";
-        };
-
-        vicinae-extensions = {
-            url = "github:vicinaehq/extensions";
-            inputs.nixpkgs.follows = "nixpkgs";
-        };
-
-        noctalia = {
-            url = "github:noctalia-dev/noctalia";
-            inputs.nixpkgs.follows = "nixpkgs";
-        };
-
-        helium = {
-            url = "github:schembriaiden/helium-browser-nix-flake";
-            inputs.nixpkgs.follows = "nixpkgs";
-        };
-
-        sops-nix = {
-            url = "github:Mic92/sops-nix";
-            inputs.nixpkgs.follows = "nixpkgs";
-        };
+    treefmt-nix = {
+      url = "github:numtide/treefmt-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
     };
-    
-    outputs = { self, nixpkgs, home-manager, ... }@inputs:
-    let
-        overlays = [
-            (import ./overlays { inherit inputs; })
-            inputs.helium.overlays.default
-        ];
 
-        # A host is just a directory under ./hosts. What it runs is decided by
-        # the `my.profiles.*` it turns on (see modules/system/profiles.nix).
-        mkHost = hostName: nixpkgs.lib.nixosSystem {
-            modules = [
-                ./modules/system
-                ./hosts/${hostName}
-                home-manager.nixosModules.home-manager
-                inputs.sops-nix.nixosModules.sops
-                {
-                    networking.hostName = hostName;
-                    nixpkgs.overlays = overlays;
-                }
-            ];
-            specialArgs = { inherit self inputs; };
+    pre-commit-hooks = {
+      url = "github:cachix/pre-commit-hooks.nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    home-manager = {
+      url = "github:nix-community/home-manager/release-26.05";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    firefox-addons = {
+      url = "gitlab:rycee/nur-expressions?dir=pkgs/firefox-addons";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    frytak-nixvim = {
+      url = "github:Frytak/NixvimConfig";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.home-manager.follows = "home-manager";
+    };
+
+    vicinae-extensions = {
+      url = "github:vicinaehq/extensions";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    noctalia = {
+      url = "github:noctalia-dev/noctalia";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    helium = {
+      url = "github:schembriaiden/helium-browser-nix-flake";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    sops-nix = {
+      url = "github:Mic92/sops-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+  };
+
+  outputs =
+    inputs@{
+      self,
+      nixpkgs,
+      flake-parts,
+      home-manager,
+      ...
+    }:
+    let
+      hosts = [
+        "BBM"
+        "Pavilion"
+      ];
+
+      overlays = [
+        (import ./overlays { inherit inputs; })
+        inputs.helium.overlays.default
+      ];
+
+      # A host is just a directory under ./hosts. What it runs is decided by
+      # the `my.profiles.*` it turns on (see modules/system/profiles.nix).
+      mkHost =
+        hostName:
+        nixpkgs.lib.nixosSystem {
+          modules = [
+            ./modules/system
+            ./hosts/${hostName}
+            home-manager.nixosModules.home-manager
+            inputs.sops-nix.nixosModules.sops
+            {
+              networking.hostName = hostName;
+              nixpkgs.overlays = overlays;
+            }
+          ];
+          specialArgs = { inherit self inputs; };
         };
     in
-    {
-        nixosConfigurations = nixpkgs.lib.genAttrs [ "BBM" "Pavilion" ] mkHost;
+    flake-parts.lib.mkFlake { inherit inputs; } {
+      # Every host is x86_64-linux, so the tooling outputs (formatter, checks,
+      # dev shell) are only built for that system.
+      systems = [ "x86_64-linux" ];
+
+      imports = [
+        inputs.treefmt-nix.flakeModule
+        inputs.pre-commit-hooks.flakeModule
+      ];
+
+      flake.nixosConfigurations = nixpkgs.lib.genAttrs hosts mkHost;
+
+      perSystem =
+        { config, pkgs, ... }:
+        let
+          # Runs `nix flake check` on the exact commit being pushed rather than
+          # the working tree, so uncommitted or unstaged files cannot make a
+          # broken commit pass. pre-commit exports the pushed commit as
+          # PRE_COMMIT_TO_REF.
+          checkPushedRev = pkgs.writeShellApplication {
+            name = "check-pushed-rev";
+            runtimeInputs = [ pkgs.git ];
+            text = ''
+              rev="''${PRE_COMMIT_TO_REF:-$(git rev-parse HEAD)}"
+              root="$(git rev-parse --show-toplevel)"
+              echo "Building every host and running checks for $rev ..."
+              nix flake check --print-build-logs "git+file://$root?rev=$rev"
+            '';
+          };
+        in
+        {
+          # Building each host's system closure is what proves the
+          # configuration works, so every host is a check.
+          checks = nixpkgs.lib.genAttrs hosts (
+            host: self.nixosConfigurations.${host}.config.system.build.toplevel
+          );
+
+          devShells.default = pkgs.mkShell {
+            name = "nixos-config";
+            packages = [ config.treefmt.build.wrapper ] ++ config.pre-commit.settings.enabledPackages;
+            shellHook = config.pre-commit.installationScript;
+          };
+
+          # Provides `nix fmt` and `checks.treefmt`.
+          treefmt = {
+            programs.nixfmt.enable = true;
+            programs.deadnix.enable = true;
+            programs.statix.enable = true;
+          };
+
+          # Installed into .git/hooks by `nix develop` (or direnv); also runs
+          # as `checks.pre-commit`.
+          pre-commit.settings.hooks = {
+            treefmt.enable = true;
+            convco.enable = true;
+
+            build-hosts = {
+              enable = true;
+              name = "nix flake check (builds every host)";
+              entry = nixpkgs.lib.getExe checkPushedRev;
+              stages = [ "pre-push" ];
+              pass_filenames = false;
+              always_run = true;
+            };
+          };
+        };
     };
 }
