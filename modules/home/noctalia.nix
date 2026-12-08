@@ -86,6 +86,17 @@ in
               enabled = true;
             };
 
+            # Calendar reminders (and any app sending expire_timeout 0)
+            # otherwise stay on screen until dismissed; with
+            # allow_permanent = false they close after Noctalia's default
+            # 6 s and remain in the history panel. The empty-match regex
+            # "^" makes this filter apply to every notification; all its
+            # other fields keep their pass-through defaults.
+            notification.filter.expire-permanent = {
+              match_content = "^";
+              allow_permanent = false;
+            };
+
             calendar.account.frytak_google = {
               type = "google";
               name = "Frytak";
