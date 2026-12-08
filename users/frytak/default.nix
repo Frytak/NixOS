@@ -52,7 +52,6 @@
     v4l-utils
     coppwr
     nautilus
-    linux-wifi-hotspot
     zathura # PDF viewer (also needed for nvim LaTeX)
     ripgrep
     teams-for-linux

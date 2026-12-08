@@ -1,0 +1,11 @@
+id = "frytak/hotspot"
+name = "Hotspot"
+version = "1.0.0"
+plugin_api = 24
+author = "frytak"
+description = "Control Center tile that toggles the NetworkManager Wi-Fi hotspot."
+icon = "access-point"
+
+[[shortcut]]
+id = "toggle"
+entry = "shortcut.luau"

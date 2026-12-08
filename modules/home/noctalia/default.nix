@@ -1,5 +1,6 @@
 {
   config,
+  osConfig ? { },
   lib,
   pkgs,
   ...
@@ -11,7 +12,19 @@ let
   browserMusicMpris = pkgs.writers.writePython3Bin "browser-music-mpris" {
     libraries = [ pkgs.python3Packages.dbus-next ];
     doCheck = false;
-  } (builtins.readFile ../../scripts/browser-music-mpris.py);
+  } (builtins.readFile ../../../scripts/browser-music-mpris.py);
+
+  # Set by modules/system/hotspot.nix; the tile toggles that NM profile.
+  hotspot = osConfig.modules.system.hotspot or { enable = false; };
+
+  # A Noctalia "path" plugin source: one subdirectory per plugin.
+  pluginsDir = pkgs.runCommand "noctalia-plugins" { } ''
+    mkdir -p $out/hotspot
+    cp ${./plugins/hotspot/plugin.toml} $out/hotspot/plugin.toml
+    cp ${
+      pkgs.replaceVars ./plugins/hotspot/shortcut.luau { inherit (hotspot) profileName; }
+    } $out/hotspot/shortcut.luau
+  '';
 in
 
 {
@@ -251,6 +264,44 @@ in
           };
         }
       ))
+
+      (lib.mkIf hotspot.enable {
+        programs.noctalia.settings = {
+          plugins = {
+            # Listing any source replaces Noctalia's defaults, so the
+            # official and community catalogues are listed again.
+            source = [
+              {
+                name = "official";
+                kind = "git";
+                location = "https://github.com/noctalia-dev/official-plugins";
+              }
+              {
+                name = "community";
+                kind = "git";
+                location = "https://github.com/noctalia-dev/community-plugins";
+              }
+              {
+                name = "nixos";
+                kind = "path";
+                location = "${pluginsDir}";
+              }
+            ];
+            enabled = [ "frytak/hotspot" ];
+          };
+
+          # The Control Center shows at most 6 shortcuts. This is Noctalia's
+          # default set with the hotspot tile in place of caffeine.
+          control_center.shortcuts = map (type: { inherit type; }) [
+            "wifi"
+            "bluetooth"
+            "frytak/hotspot:toggle"
+            "nightlight"
+            "notification"
+            "power_profile"
+          ];
+        };
+      })
     ]
   );
 }

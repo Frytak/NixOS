@@ -22,6 +22,7 @@ port is open to tailnet peers. On other interfaces only these are open:
 | Tailscale | 41641/udp | `services.tailscale.openFirewall` | WireGuard transport |
 | Avahi/mDNS | 5353/udp | `services.avahi.openFirewall` | printer and LAN discovery |
 | Steam | Remote Play, dedicated server, LAN transfer ports | `programs.steam.*.openFirewall` | gaming profile |
+| Hotspot DHCP/DNS (Pavilion) | 67/udp, 53/udp+tcp on the Wi-Fi interface only | `modules/system/hotspot.nix` | NM's dnsmasq serves hotspot clients; nothing listens unless the hotspot is up |
 
 Listening on all interfaces but **not** opened in the firewall (reachable only
 via `tailscale0` or localhost): ntfy-sh (`:2586`).
@@ -53,8 +54,11 @@ Rules:
   SSH, where no polkit agent exists). Keep such rules limited to explicit action
   IDs.
 - Graphical polkit prompts come from Noctalia's built-in agent
-  (`shell.polkit_agent` in `modules/home/noctalia.nix`); `hyprpolkitagent`
+  (`shell.polkit_agent` in `modules/home/noctalia/default.nix`); `hyprpolkitagent`
   only runs when Noctalia is disabled, so exactly one agent registers.
+- The setuid `pkexec` wrapper (opt-in since NixOS 26.11) is enabled only with
+  `modules.system.hotspot`, because wihotspot elevates create_ap through it.
+  Every pkexec call still needs polkit admin authentication.
 - **`/etc/nixos` is group-writable by `nixos_manager`** (`nixos_manager.nix`).
   Whatever is written there runs as root on the next rebuild, so membership in
   `nixos_manager` is effectively root. Only add trusted users to that group,

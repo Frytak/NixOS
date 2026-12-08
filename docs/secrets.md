@@ -24,8 +24,12 @@ Declared in `users/frytak/sops.nix` (home-manager, decrypted as frytak):
 | `ssh/id_ed25519_github` | written to `~/.ssh/id_ed25519_github` (mode 0600), used for github.com |
 | `github/nix-token` | template `nix-access-tokens.conf`, `!include`d by `~/.config/nix/nix.conf` to raise the GitHub API rate limit for flake fetches |
 
-No system-level (`sops.secrets` in a NixOS module) secrets are declared yet;
-the host keys are configured so they can be.
+Declared in `modules/system/hotspot.nix` (NixOS, decrypted with the host key;
+only on hosts with `modules.system.hotspot` enabled, i.e. Pavilion):
+
+| Key | Used by |
+| --- | --- |
+| `hotspot/ssid`, `hotspot/psk` | template `hotspot.env`, substituted by `networking.networkmanager.ensureProfiles` into the `Hotspot` NM profile |
 
 ## Rules for agents
 

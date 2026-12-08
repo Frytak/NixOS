@@ -22,6 +22,7 @@
       amdgpuBusId = "PCI:5:0:0";
     };
     openssh.permitTunnel = true;
+    hotspot.interface = "wlo1";
 
     # Needed for studies, without pulling in the whole workstation profile.
     docker.enable = true;

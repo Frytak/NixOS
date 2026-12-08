@@ -11,7 +11,7 @@
     ./git.nix
     ./alacritty.nix
     ./firefox.nix
-    ./noctalia.nix
+    ./noctalia
     ./opencode
     ./claude-code.nix
     ./ntfy-desktop.nix

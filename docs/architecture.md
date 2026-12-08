@@ -40,7 +40,7 @@ NixOS module; `home-manager.extraSpecialArgs` passes the same to home modules.
 | Profile | Turns on (via module defaults) | BBM | Pavilion |
 | --- | --- | --- | --- |
 | `desktop` | hyprland, sound, bluetooth, printers, fonts, documentation, desktop.nix (keyring, input-remapper) | yes | yes |
-| `laptop` | laptop.nix (upower, power-profiles-daemon) | no | yes |
+| `laptop` | laptop.nix (upower, power-profiles-daemon), hotspot | no | yes |
 | `gaming` | system Steam; frytak's `users/frytak/gaming.nix` | yes | yes |
 | `workstation` | docker, postgresql, mariadb, ollama; frytak's `users/frytak/workstation.nix` | yes | no |
 
@@ -67,7 +67,7 @@ Three kinds, all imported unconditionally by `modules/system/default.nix`:
   `ntfy` (server; power notifications are opt-in), `openssh`, `sops`,
   `tailscale`, `users`.
 - **Profile-driven** (`enable` defaults to a profile): `bluetooth`, `databases`,
-  `desktop`, `docker`, `documentation`, `fonts`, `gaming`, `hyprland`, `laptop`,
+  `desktop`, `docker`, `documentation`, `fonts`, `gaming`, `hotspot`, `hyprland`, `laptop`,
   `ollama`, `printers`, `sound`. `desktop.nix` and `laptop.nix` have no own
   option and are gated directly on the profile.
 - **Hardware** (off by default, the host enables and parameterises it):
@@ -115,7 +115,7 @@ and is **off by default** (`modules.home.<name>.enable`). Users opt in from
 | --- | --- |
 | `alacritty`, `starship`, `git`, `ranger`, `hyfetch` | terminal tools and their config |
 | `displayManagers/wayland/hyprland` | Hyprland (Lua config), base keybinds; `extraConfig` is appended by users and hosts |
-| `noctalia` | Noctalia shell + `browser-music-mpris` proxy (`scripts/browser-music-mpris.py`); `appTheming` themes GTK (adw-gtk3) and Qt (qt5ct/qt6ct) apps and Hyprland window borders with Noctalia's wallpaper palette |
+| `noctalia` | Noctalia shell + `browser-music-mpris` proxy (`scripts/browser-music-mpris.py`); `appTheming` themes GTK (adw-gtk3) and Qt (qt5ct/qt6ct) apps and Hyprland window borders with Noctalia's wallpaper palette; with `modules.system.hotspot` enabled it adds the `frytak/hotspot` Control Center tile (`noctalia/plugins/hotspot`) |
 | `firefox` | Firefox profile `frytak`, extensions from `firefox-addons` input |
 | `ssh` | client config with explicit defaults; `extraConfig` for host blocks |
 | `claude-code` | Claude Code with declarative `settings.json`, ntfy hook (`scripts/claude-ntfy.py`) |
@@ -185,7 +185,7 @@ and are packaged by the module that uses them via `builtins.readFile`:
 | `stay-awake.sh` | `users/frytak/default.nix` | inhibit sleep for a duration |
 | `wake-bbm.sh` | `users/frytak/default.nix` | Wake-on-LAN for BBM, reads sops template `bbm-wol.env` |
 | `claude-ntfy.py` | `modules/home/claude-code.nix` | Claude Code hook → ntfy |
-| `browser-music-mpris.py` | `modules/home/noctalia.nix` | MPRIS proxy showing only music from Firefox |
+| `browser-music-mpris.py` | `modules/home/noctalia/default.nix` | MPRIS proxy showing only music from Firefox |
 | `resize-bbm-swap.sh` | not packaged | one-off, run from a live USB |
 
 ## Filesystem permissions on `/etc/nixos`

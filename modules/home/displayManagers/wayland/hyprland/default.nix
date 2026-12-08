@@ -9,7 +9,7 @@ let
   moduleConfig = config.modules.home.displayManagers.wayland.hyprland;
 
   # Only one polkit agent can register per session; Noctalia brings its
-  # own (modules/home/noctalia.nix enables it).
+  # own (modules/home/noctalia/default.nix enables it).
   useHyprpolkitagent = !config.modules.home.noctalia.enable;
 in
 

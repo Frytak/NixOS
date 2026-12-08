@@ -33,6 +33,7 @@
     ./documentation.nix
     ./fonts.nix
     ./gaming.nix
+    ./hotspot.nix
     ./hyprland.nix
     ./laptop.nix
     ./ollama.nix
