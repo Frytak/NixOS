@@ -46,6 +46,16 @@ _final: prev: {
     '';
   });
 
+  # Canon no longer serves this tarball, and the package is unfree, so neither
+  # cache.nixos.org nor tarballs.nixos.org has a copy. The Wayback Machine
+  # copy unpacks to the tree nixpkgs pins (same hash), so only the URL differs.
+  cnijfilter_4_00 = prev.cnijfilter_4_00.overrideAttrs {
+    src = prev.fetchzip {
+      url = "https://web.archive.org/web/20190320052727id_/http://gdlp01.c-wss.com/gds/5/0100005515/01/cnijfilter-source-4.00-1.tar.gz";
+      hash = "sha256-ys+/Fx7NWSD3Nbz2gObdINkkE9GglghSQUjh8UO/27g=";
+    };
+  };
+
   # Packages from unstable
   unstable = import inputs.nixpkgs-unstable {
     system = prev.stdenv.hostPlatform.system;
