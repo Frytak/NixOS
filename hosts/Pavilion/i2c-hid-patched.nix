@@ -41,15 +41,24 @@ kernel.stdenv.mkDerivation {
     runHook postBuild
   '';
 
+  # Installed through kbuild's modules_install because it signs each module
+  # (the `cmd_sign` rule in kernel.commonMakeFlags) and writes the
+  # `<module>.ko.cer` certificate that NixOS's module aggregation concatenates
+  # into modules.cer; copying the .ko files directly leaves those missing.
+  # The depmod.d overrides make these modules win over the in-tree ones.
   installPhase = ''
     runHook preInstall
-    moddir="$out/lib/modules/${kernel.modDirVersion}/updates/drivers/hid/i2c-hid"
-    mkdir -p "$moddir" "$out/etc/depmod.d"
+    make $makeFlags M="$PWD/drivers/hid/i2c-hid" \
+      INSTALL_MOD_PATH="$out" \
+      INSTALL_MOD_DIR=updates/drivers/hid/i2c-hid \
+      DEPMOD=true \
+      modules_install
 
-    for ko in drivers/hid/i2c-hid/*.ko; do
-      install -Dm644 "$ko" "$moddir/$(basename "$ko")"
-      modname="$(basename "$ko" .ko)"
-      echo "override $modname * updates/drivers/hid/i2c-hid" \
+    mkdir -p "$out/etc/depmod.d"
+    for ko in "$out/lib/modules/${kernel.modDirVersion}/updates/drivers/hid/i2c-hid"/*.ko*; do
+      [[ "$ko" == *.cer ]] && continue
+      modname="$(basename "$ko")"
+      echo "override ''${modname%%.ko*} * updates/drivers/hid/i2c-hid" \
         >> "$out/etc/depmod.d/i2c-hid-updates.conf"
     done
     runHook postInstall
