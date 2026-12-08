@@ -1,6 +1,6 @@
 diff -ruN a/drivers/hid/i2c-hid/i2c-hid-acpi.c b/drivers/hid/i2c-hid/i2c-hid-acpi.c
---- a/drivers/hid/i2c-hid/i2c-hid-acpi.c	2026-11-23 23:33:05.289349098 +0100
-+++ b/drivers/hid/i2c-hid/i2c-hid-acpi.c	2026-11-23 23:33:18.968196418 +0100
+--- a/drivers/hid/i2c-hid/i2c-hid-acpi.c	2026-12-08 14:58:01.519913219 +0100
++++ b/drivers/hid/i2c-hid/i2c-hid-acpi.c	2026-12-08 14:58:01.527084186 +0100
 @@ -20,6 +20,7 @@
   */
  
@@ -45,8 +45,8 @@ diff -ruN a/drivers/hid/i2c-hid/i2c-hid-acpi.c b/drivers/hid/i2c-hid/i2c-hid-acp
  	ihid_acpi->ops.restore_sequence = i2c_hid_acpi_restore_sequence;
  
 diff -ruN a/drivers/hid/i2c-hid/i2c-hid-core.c b/drivers/hid/i2c-hid/i2c-hid-core.c
---- a/drivers/hid/i2c-hid/i2c-hid-core.c	2026-11-23 23:33:05.289597517 +0100
-+++ b/drivers/hid/i2c-hid/i2c-hid-core.c	2026-11-23 23:53:23.655624871 +0100
+--- a/drivers/hid/i2c-hid/i2c-hid-core.c	2026-12-08 14:58:01.520071395 +0100
++++ b/drivers/hid/i2c-hid/i2c-hid-core.c	2026-12-08 14:58:11.418082824 +0100
 @@ -66,6 +66,21 @@
  /* flags */
  #define I2C_HID_STARTED		0
@@ -278,12 +278,12 @@ diff -ruN a/drivers/hid/i2c-hid/i2c-hid-core.c b/drivers/hid/i2c-hid/i2c-hid-cor
 +			i2c_hid_dbg(ihid, "%s: transient input read error: %d\n",
 +				    __func__, ret);
 +		}
++
++		if (ihid->consecutive_errors >= I2C_HID_MAX_CONSEC_ERRORS)
++			i2c_hid_schedule_recovery(ihid, "consecutive read errors");
  
 -		dev_err(&ihid->client->dev, "%s: got %d data instead of %d\n",
 -			__func__, ret, size);
-+		if (ihid->consecutive_errors >= I2C_HID_MAX_CONSEC_ERRORS)
-+			i2c_hid_schedule_recovery(ihid, "consecutive read errors");
-+
 +		/*
 +		 * Pace level-triggered IRQ storms when the device keeps NACKing
 +		 * so the recovery worker can run without starvation.
@@ -572,16 +572,23 @@ diff -ruN a/drivers/hid/i2c-hid/i2c-hid-core.c b/drivers/hid/i2c-hid/i2c-hid-cor
  
  	if (ihid->bufsize)
  		i2c_hid_free_buffers(ihid);
-@@ -1355,8 +1619,11 @@
+@@ -1355,6 +1619,10 @@
  {
  	struct i2c_hid *ihid = i2c_get_clientdata(client);
  
--	i2c_hid_set_power(ihid, I2C_HID_PWR_SLEEP);
 +	set_bit(I2C_HID_SUSPENDED, &ihid->flags);
- 	free_irq(client->irq, ihid);
++	free_irq(client->irq, ihid);
 +	cancel_work_sync(&ihid->recovery_work);
 +
-+	i2c_hid_set_power(ihid, I2C_HID_PWR_SLEEP);
+ 	/*
+ 	 * Like in i2c_hid_core_remove(): if we're a follower, the act of
+ 	 * unfollowing will cause us to be powered down. Otherwise we need to
+@@ -1365,8 +1633,6 @@
+ 	else
+ 		i2c_hid_set_power(ihid, I2C_HID_PWR_SLEEP);
  
+-	free_irq(client->irq, ihid);
+-
  	i2c_hid_core_shutdown_tail(ihid);
  }
+ EXPORT_SYMBOL_GPL(i2c_hid_core_shutdown);
