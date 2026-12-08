@@ -115,7 +115,7 @@ and is **off by default** (`modules.home.<name>.enable`). Users opt in from
 | --- | --- |
 | `alacritty`, `starship`, `git`, `ranger`, `hyfetch` | terminal tools and their config |
 | `displayManagers/wayland/hyprland` | Hyprland (Lua config), base keybinds; `extraConfig` is appended by users and hosts |
-| `noctalia` | Noctalia shell + `browser-music-mpris` proxy (`scripts/browser-music-mpris.py`); `appTheming` themes GTK (adw-gtk3) and Qt (qt5ct/qt6ct) apps with Noctalia's wallpaper palette |
+| `noctalia` | Noctalia shell + `browser-music-mpris` proxy (`scripts/browser-music-mpris.py`); `appTheming` themes GTK (adw-gtk3) and Qt (qt5ct/qt6ct) apps and Hyprland window borders with Noctalia's wallpaper palette |
 | `firefox` | Firefox profile `frytak`, extensions from `firefox-addons` input |
 | `ssh` | client config with explicit defaults; `extraConfig` for host blocks |
 | `claude-code` | Claude Code with declarative `settings.json`, ntfy hook (`scripts/claude-ntfy.py`) |

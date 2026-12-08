@@ -170,6 +170,7 @@ in
       (lib.mkIf moduleConfig.appTheming.enable (
         let
           noctaliaMode = config.programs.noctalia.settings.theme.mode;
+          hyprlandEnabled = config.modules.home.displayManagers.wayland.hyprland.enable;
 
           # qt6ct also registers itself under the qt5ct platform theme
           # name, so one QT_QPA_PLATFORMTHEME serves Qt 5 and Qt 6 apps;
@@ -187,12 +188,29 @@ in
         {
           # gtk3/gtk4 write noctalia.css and run Noctalia's apply.sh, which
           # @imports it from gtk-3.0/gtk.css and gtk-4.0/gtk.css; qt writes
-          # qt5ct/qt6ct colors/noctalia.conf.
+          # qt5ct/qt6ct colors/noctalia.conf; hyprland writes
+          # ~/.config/hypr/noctalia.lua (window border and group colours).
           programs.noctalia.settings.theme.templates.builtin_ids = [
             "gtk3"
             "gtk4"
             "qt"
-          ];
+          ]
+          ++ lib.optional hyprlandEnabled "hyprland";
+
+          # Loads the border colours from noctalia.lua; Hyprland watches
+          # require()d files, so it reloads when Noctalia regenerates it.
+          # Appended last so it overrides the colours set in the Hyprland
+          # module. The template's own hook would append this call to
+          # hyprland.lua, which is a read-only store symlink; it skips that
+          # when the file already contains the literal `require("noctalia")`.
+          # pcall keeps the config loading before Noctalia first writes the
+          # file.
+          modules.home.displayManagers.wayland.hyprland.extraConfig = lib.mkIf hyprlandEnabled (
+            lib.mkAfter ''
+              -- Noctalia Material 3 colours
+              pcall(function() require("noctalia").apply_theme() end)
+            ''
+          );
 
           # Noctalia's GTK template is written for adw-gtk3 (libadwaita's
           # look for GTK 3 apps); the variant must match the shell's mode,
