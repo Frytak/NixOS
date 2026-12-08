@@ -239,6 +239,25 @@
     };
   };
 
+  # Bitwarden's own "Start automatically on login" setting writes the running
+  # binary's store path into this file, so it keeps launching an old build
+  # after an upgrade (one too old for the system's Mesa, which crashes
+  # Hyprland when its window is drawn). Resolving `bitwarden` through PATH
+  # always starts the current build; force replaces the file Bitwarden wrote.
+  # Leave that setting alone in the app: it would try to rewrite this
+  # read-only file.
+  xdg.configFile."autostart/bitwarden.desktop" = {
+    force = true;
+    text = ''
+      [Desktop Entry]
+      Type=Application
+      Name=Bitwarden
+      Exec=bitwarden --autostart
+      StartupNotify=false
+      Terminal=false
+    '';
+  };
+
   # Themes
   home.pointerCursor = {
     enable = true;
