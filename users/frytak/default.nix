@@ -168,6 +168,7 @@
 
     noctalia = {
       enable = true;
+      appTheming.enable = true;
       wallpaper = "/etc/nixos/wallpapers/misty_forest_1920x1080.png";
     };
 
@@ -247,14 +248,9 @@
     size = 11;
   };
 
+  # The GTK and Qt themes come from modules.home.noctalia.appTheming.
   gtk = {
     enable = true;
-    gtk4.theme = null;
-
-    theme = {
-      package = pkgs.tokyonight-gtk-theme;
-      name = "Tokyonight-Dark";
-    };
 
     iconTheme = {
       package = pkgs.adwaita-icon-theme;

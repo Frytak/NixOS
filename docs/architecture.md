@@ -115,7 +115,7 @@ and is **off by default** (`modules.home.<name>.enable`). Users opt in from
 | --- | --- |
 | `alacritty`, `starship`, `git`, `ranger`, `hyfetch` | terminal tools and their config |
 | `displayManagers/wayland/hyprland` | Hyprland (Lua config), base keybinds; `extraConfig` is appended by users and hosts |
-| `noctalia` | Noctalia shell + `browser-music-mpris` proxy (`scripts/browser-music-mpris.py`) |
+| `noctalia` | Noctalia shell + `browser-music-mpris` proxy (`scripts/browser-music-mpris.py`); `appTheming` themes GTK (adw-gtk3) and Qt (qt5ct/qt6ct) apps with Noctalia's wallpaper palette |
 | `firefox` | Firefox profile `frytak`, extensions from `firefox-addons` input |
 | `ssh` | client config with explicit defaults; `extraConfig` for host blocks |
 | `claude-code` | Claude Code with declarative `settings.json`, ntfy hook (`scripts/claude-ntfy.py`) |
@@ -125,7 +125,7 @@ and is **off by default** (`modules.home.<name>.enable`). Users opt in from
 | `games` | Lutris, Bottles, protonup-ng; Proton compat-tools path for Steam |
 
 External home modules also available: `modules.home.frytak-nixvim` (from the
-`frytak-nixvim` input), `programs.noctalia-shell` (noctalia input), `sops`
+`frytak-nixvim` input), `programs.noctalia` (noctalia input), `sops`
 (sops-nix).
 
 ## Users
