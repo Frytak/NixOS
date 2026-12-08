@@ -147,7 +147,7 @@ they concatenate).
 
 ## Packages: stable, unstable, overlays
 
-- `pkgs` is `nixos-26.05` with `allowUnfree = true`.
+- `pkgs` is `nixos-26.11` with `allowUnfree = true`.
 - `pkgs.unstable.<name>` is `nixos-unstable`, provided by `overlays/default.nix`.
   Use it only when the stable version is missing or too old for a concrete
   reason, e.g. fast-moving AI tools (`claude-code`, `opencode`, `ollama-cuda`).
@@ -160,12 +160,13 @@ they concatenate).
 
 | Input | Used for |
 | --- | --- |
-| `nixpkgs` (nixos-26.05) | everything |
+| `nixpkgs` (nixos-26.11) | everything |
 | `nixpkgs-unstable` | `pkgs.unstable` |
-| `home-manager` (release-26.05) | user config |
+| `home-manager` (release-26.11) | user config |
 | `sops-nix` | secrets, system and home |
 | `firefox-addons` | Firefox extensions |
-| `frytak-nixvim` | the user's own Neovim config (separate repo) |
+| `frytak-nixvim` | the user's own Neovim config (separate repo, github:Frytak/NixvimConfig); built from our `pkgs` via its `lib.mkNixvim` |
+| `nixvim` | not used directly; pins the Nixvim release `frytak-nixvim` builds with (must match nixpkgs' release) |
 | `noctalia` | desktop shell |
 | `vicinae-extensions` | launcher extensions |
 | `helium` | Helium browser overlay |

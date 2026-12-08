@@ -2,7 +2,7 @@
   description = "NixOS and home-manager configuration for Frytak's machines (BBM, Pavilion).";
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
     flake-parts.url = "github:hercules-ci/flake-parts";
 
@@ -17,7 +17,7 @@
     };
 
     home-manager = {
-      url = "github:nix-community/home-manager/release-26.05";
+      url = "github:nix-community/home-manager/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
@@ -26,10 +26,19 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    nixvim = {
+      url = "github:nix-community/nixvim/nixos-26.11";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    # Follows nixpkgs, home-manager and nixvim so Neovim is built from the
+    # same release as the system; its home module builds with the system's
+    # `pkgs`, so `nixpkgs.config` here applies to it.
     frytak-nixvim = {
       url = "github:Frytak/NixvimConfig";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.home-manager.follows = "home-manager";
+      inputs.nixvim.follows = "nixvim";
     };
 
     vicinae-extensions = {

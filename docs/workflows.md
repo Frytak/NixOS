@@ -124,6 +124,19 @@ fast-moving tool.
 4. Tell the user a reboot is needed after an NVIDIA driver change before CUDA
    works again.
 
+## Upgrade to a new NixOS release
+
+1. In `flake.nix`, move `nixpkgs` (`nixos-YY.MM`), `home-manager`
+   (`release-YY.MM`) and `nixvim` (`nixos-YY.MM`) to the new release together;
+   a mismatched Nixvim or home-manager fails or warns at evaluation.
+2. `nix flake update`, then evaluate both hosts and fix every error and
+   deprecation warning that comes from this repo. Don't touch
+   `system.stateVersion`/`home.stateVersion`.
+3. Bump the defaults in `NixvimConfig`'s own `flake.nix` too, so it builds
+   standalone on the same release.
+4. Build both hosts (memory-heavy; Pavilion may not manage both at once).
+5. Update the release in [architecture.md](architecture.md#flake-inputs).
+
 ## Debug a failed build or evaluation
 
 - `nix eval ... --show-trace` for evaluation errors; the last frames that point
