@@ -12,7 +12,6 @@
       "wheel"
       "networkmanager"
       "docker"
-      "jackaudio"
       "scanner"
       "lp"
       "adbusers"

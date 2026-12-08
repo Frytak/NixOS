@@ -12,14 +12,18 @@ in
   };
 
   config = lib.mkIf moduleConfig.enable {
-    # Enable sound.
     security.rtkit.enable = true;
     services.pipewire = {
       enable = true;
       alsa.enable = true;
       alsa.support32Bit = true;
-      jack.enable = true;
       pulse.enable = true;
     };
+
+    # JACK clients run through `pw-jack <app>`, which points them at
+    # PipeWire's JACK library for that process only; the global
+    # `services.pipewire.jack` integration does this for every process via
+    # LD_LIBRARY_PATH.
+    environment.systemPackages = [ config.services.pipewire.package.jack ];
   };
 }
