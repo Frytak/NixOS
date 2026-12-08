@@ -63,6 +63,9 @@ in
           };
 
           extensions.packages = with inputs.firefox-addons.packages.${pkgs.stdenv.hostPlatform.system}; [
+            # Also the passkey provider: Firefox on Linux has no built-in
+            # passkey store, so Bitwarden saves and offers them.
+            bitwarden
             ublock-origin
             darkreader
             sponsorblock

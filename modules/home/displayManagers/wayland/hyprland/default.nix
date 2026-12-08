@@ -7,6 +7,10 @@
 
 let
   moduleConfig = config.modules.home.displayManagers.wayland.hyprland;
+
+  # Only one polkit agent can register per session; Noctalia brings its
+  # own (modules/home/noctalia.nix enables it).
+  useHyprpolkitagent = !config.modules.home.noctalia.enable;
 in
 
 {
@@ -32,8 +36,8 @@ in
       [
         pamixer
         playerctl
-        hyprpolkitagent
       ]
+      ++ lib.optional useHyprpolkitagent hyprpolkitagent
       ++ (if moduleConfig.grimblast.enable then [ pkgs.grimblast ] else [ ]);
 
     wayland.windowManager.hyprland = {
@@ -79,11 +83,15 @@ in
                 middle_click_paste = false,
             },
         })
+      ''
+      + lib.optionalString useHyprpolkitagent ''
 
         -- Autostart
         hl.on("hyprland.start", function()
             hl.exec_cmd("systemctl --user start hyprpolkitagent")
         end)
+      ''
+      + ''
 
         -- Mouse bindings
         hl.bind(mod .. " + mouse:272", hl.dsp.window.drag(), { mouse = true })

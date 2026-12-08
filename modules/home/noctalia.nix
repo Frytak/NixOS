@@ -94,6 +94,11 @@ in
             shell = {
               mpris.blacklist = [ "firefox" ];
               session.power.suspend = "systemctl suspend-then-hibernate";
+              # Polkit authentication prompts (pkexec, e.g. wihotspot) are
+              # drawn by the shell in its Material 3 style. The Hyprland
+              # module skips hyprpolkitagent whenever Noctalia is enabled,
+              # since only one agent can register per session.
+              polkit_agent = true;
             };
 
             idle = {

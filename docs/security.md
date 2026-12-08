@@ -52,6 +52,9 @@ Rules:
 - BBM: a polkit rule lets `wheel` suspend/hibernate without auth (needed from
   SSH, where no polkit agent exists). Keep such rules limited to explicit action
   IDs.
+- Graphical polkit prompts come from Noctalia's built-in agent
+  (`shell.polkit_agent` in `modules/home/noctalia.nix`); `hyprpolkitagent`
+  only runs when Noctalia is disabled, so exactly one agent registers.
 - **`/etc/nixos` is group-writable by `nixos_manager`** (`nixos_manager.nix`).
   Whatever is written there runs as root on the next rebuild, so membership in
   `nixos_manager` is effectively root. Only add trusted users to that group,
