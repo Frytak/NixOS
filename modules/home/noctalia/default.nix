@@ -291,12 +291,12 @@ in
           };
 
           # The Control Center shows at most 6 shortcuts. This is Noctalia's
-          # default set with the hotspot tile in place of caffeine.
+          # default set with the hotspot tile in place of night light.
           control_center.shortcuts = map (type: { inherit type; }) [
             "wifi"
             "bluetooth"
+            "caffeine"
             "frytak/hotspot:toggle"
-            "nightlight"
             "notification"
             "power_profile"
           ];
