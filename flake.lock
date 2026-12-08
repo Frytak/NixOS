@@ -125,11 +125,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796736849,
-        "narHash": "sha256-G/SqfYSq+B7Fni5FJmWjoerRmezRXDhYLMwO2Ws+QBU=",
+        "lastModified": 1796743723,
+        "narHash": "sha256-8DFt+AKpsPQlrvaeJ+dlZM6+aoYSaUGZyAxNh9kDIS0=",
         "owner": "Frytak",
         "repo": "NixvimConfig",
-        "rev": "c7ed26d44869b03b67f8c68ec374b8ed2bb20107",
+        "rev": "de53c840047798c65a0050d2ce413404f3575f84",
         "type": "github"
       },
       "original": {
