@@ -19,6 +19,10 @@ lib.mkIf enableSecrets {
         path = "${config.home.homeDirectory}/.ssh/id_ed25519_github";
         mode = "0600";
       };
+
+      # Fine-grained GitHub token with no permissions; it only raises the API
+      # rate limit Nix hits when fetching `github:` flake inputs.
+      "github/nix-token" = { };
     };
 
     templates."bbm-wol.env" = {
@@ -30,5 +34,19 @@ lib.mkIf enableSecrets {
         BBM_PORT=${config.sops.placeholder."bbm/port"}
       '';
     };
+
+    templates."nix-access-tokens.conf" = {
+      mode = "0400";
+      content = ''
+        access-tokens = github.com=${config.sops.placeholder."github/nix-token"}
+      '';
+    };
   };
+
+  # Anonymous GitHub API access is limited to 60 requests/hour per IP, which a
+  # single `nix flake update` can exhaust on a shared address. `!include`
+  # skips a missing file, so Nix still works before sops has rendered it.
+  nix.extraOptions = ''
+    !include ${config.sops.templates."nix-access-tokens.conf".path}
+  '';
 }

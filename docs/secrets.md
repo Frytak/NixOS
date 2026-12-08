@@ -22,6 +22,7 @@ Declared in `users/frytak/sops.nix` (home-manager, decrypted as frytak):
 | --- | --- |
 | `bbm/ip`, `bbm/mac`, `bbm/port` | template `bbm-wol.env` (`~/.config/sops-nix/bbm-wol.env`), read by `wake-bbm` |
 | `ssh/id_ed25519_github` | written to `~/.ssh/id_ed25519_github` (mode 0600), used for github.com |
+| `github/nix-token` | template `nix-access-tokens.conf`, `!include`d by `~/.config/nix/nix.conf` to raise the GitHub API rate limit for flake fetches |
 
 No system-level (`sops.secrets` in a NixOS module) secrets are declared yet;
 the host keys are configured so they can be.
