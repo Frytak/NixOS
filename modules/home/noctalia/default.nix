@@ -143,6 +143,13 @@ in
           };
         };
 
+        # uwsm keeps XDG_SESSION_ID out of the systemd user environment and
+        # writes it to this file instead. Without it Noctalia can't find its
+        # logind session, so `loginctl lock-session`/`unlock-session` and its
+        # logind brightness backend don't reach it. Either can be run by
+        # frytak (e.g. over SSH) or root; other users need polkit admin auth.
+        systemd.user.services.noctalia.Service.EnvironmentFile = "-%t/uwsm/env_session.conf";
+
         systemd.user.services.browser-music-mpris = {
           Unit = {
             Description = "MPRIS proxy exposing only music & YouTube Music videos from Firefox";
