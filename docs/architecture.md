@@ -118,7 +118,7 @@ and is **off by default** (`modules.home.<name>.enable`). Users opt in from
 | `noctalia` | Noctalia shell + `browser-music-mpris` proxy (`scripts/browser-music-mpris.py`); `appTheming` themes GTK (adw-gtk3) and Qt (qt5ct/qt6ct) apps and Hyprland window borders with Noctalia's wallpaper palette; with `modules.system.hotspot` enabled it adds the `frytak/hotspot` Control Center tile (`noctalia/plugins/hotspot`) |
 | `firefox` | Firefox profile `frytak`, extensions from `firefox-addons` input |
 | `ssh` | client config with explicit defaults; `extraConfig` for host blocks |
-| `claude-code` | Claude Code with declarative `settings.json`, ntfy hook (`scripts/claude-ntfy.py`) |
+| `claude-code` | Claude Code with declarative `settings.json`, ntfy hook (`scripts/claude-ntfy.py`), per-tmux-session status hook (`scripts/claude-status.py`) |
 | `opencode` | opencode providers (remote + optional local Ollama), LSPs, MCP servers |
 | `ntfy-desktop` | subscribe to ntfy topics and show them as desktop notifications |
 | `rmpc` | rmpc music client, optional mpd + mpd-mpris |
@@ -185,6 +185,7 @@ and are packaged by the module that uses them via `builtins.readFile`:
 | `stay-awake.sh` | `users/frytak/default.nix` | inhibit sleep for a duration |
 | `wake-bbm.sh` | `users/frytak/default.nix` | Wake-on-LAN for BBM, reads sops template `bbm-wol.env` |
 | `claude-ntfy.py` | `modules/home/claude-code.nix` | Claude Code hook → ntfy |
+| `claude-status.py` | `modules/home/claude-code.nix` | Claude Code hook → `~/.local/state/claude-status/<session>.json` for tmux sessions named `Dave - …` |
 | `browser-music-mpris.py` | `modules/home/noctalia/default.nix` | MPRIS proxy showing only music from Firefox |
 | `resize-bbm-swap.sh` | not packaged | one-off, run from a live USB |
 

@@ -12,14 +12,27 @@ let
     builtins.readFile ../../scripts/claude-ntfy.py
   );
 
-  ntfyHook = [
+  # Writes ~/.local/state/claude-status/<name>.json for tmux sessions named
+  # "Dave - <name>", which the Muse agent polls over SSH; other sessions are
+  # ignored. The file format is documented in scripts/claude-status.py.
+  claudeStatus = pkgs.writers.writePython3Bin "claude-status" { doCheck = false; } (
+    builtins.replaceStrings [ "@tmux@" ] [ (lib.getExe pkgs.tmux) ] (
+      builtins.readFile ../../scripts/claude-status.py
+    )
+  );
+
+  turnEndHooks = [
     {
-      hooks = [
-        {
-          type = "command";
-          command = lib.getExe claudeNtfy;
-        }
-      ];
+      hooks =
+        map
+          (script: {
+            type = "command";
+            command = lib.getExe script;
+          })
+          [
+            claudeNtfy
+            claudeStatus
+          ];
     }
   ];
 in
@@ -41,8 +54,8 @@ in
         theme = "dark";
 
         hooks = {
-          Stop = ntfyHook;
-          Notification = ntfyHook;
+          Stop = turnEndHooks;
+          Notification = turnEndHooks;
         };
       };
     };
