@@ -185,7 +185,7 @@ and are packaged by the module that uses them via `builtins.readFile`:
 | `stay-awake.sh` | `users/frytak/default.nix` | inhibit sleep for a duration |
 | `wake-bbm.sh` | `users/frytak/default.nix` | Wake-on-LAN for BBM, reads sops template `bbm-wol.env` |
 | `claude-ntfy.py` | `modules/home/claude-code.nix` | Claude Code hook → ntfy |
-| `claude-status.py` | `modules/home/claude-code.nix` | Claude Code hook → `~/.local/state/claude-status/<session>.json` for tmux sessions named `Dave - …` |
+| `claude-status.py` | `modules/home/claude-code.nix` | Claude Code hook → `~/.local/state/claude-status/<session>.json` for tmux sessions named `Dave - …` (state, summary, pending background work; format in the script's docstring) |
 | `browser-music-mpris.py` | `modules/home/noctalia/default.nix` | MPRIS proxy showing only music from Firefox |
 | `resize-bbm-swap.sh` | not packaged | one-off, run from a live USB |
 

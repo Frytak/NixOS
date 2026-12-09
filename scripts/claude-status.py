@@ -19,6 +19,16 @@ File format (one JSON object, replaced atomically on each write):
   updated_at          ISO 8601 UTC timestamp of this write
   updated_unix        the same time in Unix seconds
   seq                 increases by one on every write for this file
+  has_pending_wakeups Stop only: true when background tasks (shell commands,
+                      subagents, monitors, workflows, ...) are still in flight
+                      or session crons/scheduled wakeups exist, so Claude will
+                      start another turn by itself; false when nothing is
+                      pending. null on Notification events and when Claude
+                      Code does not report this.
+  pending             the in-flight work behind has_pending_wakeups, [] when
+                      none; each item is {"kind": "task", "type", "status",
+                      "label"} or {"kind": "cron", "schedule", "recurring",
+                      "label"}, with label clipped to PENDING_LABEL_MAX_CHARS
   claude_session_id   Claude Code session id
   cwd                 Claude's working directory
 
@@ -37,6 +47,7 @@ from pathlib import Path
 WATCHED_PREFIX = "Dave - "
 TMUX = "@tmux@"
 SUMMARY_MAX_CHARS = 500
+PENDING_LABEL_MAX_CHARS = 120
 
 
 def tmux_session_name() -> str:
@@ -116,6 +127,44 @@ def condense(text: str) -> str:
     return cut.rstrip(" ,;:-") + "…"
 
 
+def clip(text: object) -> str:
+    text = re.sub(r"\s+", " ", str(text or "")).strip()
+    if len(text) <= PENDING_LABEL_MAX_CHARS:
+        return text
+    return text[: PENDING_LABEL_MAX_CHARS - 1].rstrip() + "…"
+
+
+def pending_work(data: dict) -> tuple[bool | None, list[dict]]:
+    """Summarise the Stop input's background_tasks and session_crons.
+
+    Returns (None, []) when Claude Code sent neither field.
+    """
+    tasks = data.get("background_tasks")
+    crons = data.get("session_crons")
+    if not isinstance(tasks, list) and not isinstance(crons, list):
+        return None, []
+    pending = [
+        {
+            "kind": "task",
+            "type": task.get("type"),
+            "status": task.get("status"),
+            "label": clip(task.get("description") or task.get("command")),
+        }
+        for task in (tasks if isinstance(tasks, list) else [])
+        if isinstance(task, dict)
+    ] + [
+        {
+            "kind": "cron",
+            "schedule": cron.get("schedule"),
+            "recurring": cron.get("recurring"),
+            "label": clip(cron.get("prompt")),
+        }
+        for cron in (crons if isinstance(crons, list) else [])
+        if isinstance(cron, dict)
+    ]
+    return bool(pending), pending
+
+
 def previous_seq(path: Path) -> int:
     try:
         seq = json.loads(path.read_text(encoding="utf-8")).get("seq", 0)
@@ -151,8 +200,11 @@ def main() -> int:
 
     event = data.get("hook_event_name", "")
     notification_type = None
+    has_pending_wakeups: bool | None = None
+    pending: list[dict] = []
     if event == "Stop":
         state = "done"
+        has_pending_wakeups, pending = pending_work(data)
         summary = condense(
             data.get("last_assistant_message")
             or last_assistant_text(data.get("transcript_path") or "")
@@ -180,6 +232,8 @@ def main() -> int:
         "updated_at": now.isoformat(timespec="seconds").replace("+00:00", "Z"),
         "updated_unix": int(now.timestamp()),
         "seq": previous_seq(path) + 1,
+        "has_pending_wakeups": has_pending_wakeups,
+        "pending": pending,
         "claude_session_id": data.get("session_id"),
         "cwd": data.get("cwd"),
     }
