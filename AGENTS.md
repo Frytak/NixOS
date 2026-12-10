@@ -143,7 +143,10 @@ nh os build . -H Pavilion
 nix eval .#nixosConfigurations.BBM.config.services.openssh.settings
 nix eval .#nixosConfigurations.Pavilion.config.home-manager.users.frytak.home.packages --apply 'map (p: p.name)'
 
-# Everything the pre-push hook runs: formatting check + full build of every host
+# What the pre-push hook runs: evaluate every host and check, build nothing
+nix flake check --no-build
+
+# Formatting check + full build of every host (slow, builds other hosts too)
 nix flake check
 ```
 
@@ -165,13 +168,14 @@ direnv via `.envrc`). They are:
 | --- | --- | --- |
 | pre-commit | treefmt (nixfmt, deadnix, statix) | a staged file isn't formatted |
 | commit-msg | convco | the message isn't Conventional Commits |
-| pre-push | `nix flake check` on the pushed commit | formatting check fails or any host doesn't build |
+| pre-push | `nix flake check --no-build` on the pushed commit | any host or check fails to evaluate |
 
 Never bypass them with `--no-verify`. If a hook fails, fix the cause. The
-pre-push check builds the committed state, not the working tree, so commit
-everything that the push needs first. While any hook runs, the hook runner
-(prek) stashes unstaged changes and restores them afterwards: don't edit files
-during a `git push` (it can take minutes).
+pre-push check evaluates the committed state, not the working tree, so commit
+everything that the push needs first. It builds nothing, so build the changed
+host yourself before pushing. While any hook runs, the hook runner (prek)
+stashes unstaged changes and restores them afterwards: don't edit files during
+a `git push`.
 
 - `rebuild.sh` runs `git add .` and commits anything uncommitted as
   `chore(rebuild): auto-commit <timestamp>` before switching, and stops if the

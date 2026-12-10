@@ -114,18 +114,19 @@
       perSystem =
         { config, pkgs, ... }:
         let
-          # Runs `nix flake check` on the exact commit being pushed rather than
-          # the working tree, so uncommitted or unstaged files cannot make a
-          # broken commit pass. pre-commit exports the pushed commit as
-          # PRE_COMMIT_TO_REF.
+          # Evaluates every host and check of the exact commit being pushed
+          # without building anything, so a push stays quick and never builds
+          # another host's closure. Checking the commit rather than the working
+          # tree means uncommitted or unstaged files cannot make a broken commit
+          # pass. pre-commit exports the pushed commit as PRE_COMMIT_TO_REF.
           checkPushedRev = pkgs.writeShellApplication {
             name = "check-pushed-rev";
             runtimeInputs = [ pkgs.git ];
             text = ''
               rev="''${PRE_COMMIT_TO_REF:-$(git rev-parse HEAD)}"
               root="$(git rev-parse --show-toplevel)"
-              echo "Building every host and running checks for $rev ..."
-              nix flake check --print-build-logs "git+file://$root?rev=$rev"
+              echo "Evaluating every host and check for $rev ..."
+              nix flake check --no-build "git+file://$root?rev=$rev"
             '';
           };
 
@@ -188,9 +189,9 @@
             treefmt.enable = true;
             convco.enable = true;
 
-            build-hosts = {
+            eval-hosts = {
               enable = true;
-              name = "nix flake check (builds every host)";
+              name = "nix flake check --no-build (evaluates every host)";
               entry = nixpkgs.lib.getExe checkPushedRev;
               stages = [ "pre-push" ];
               pass_filenames = false;

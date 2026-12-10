@@ -12,8 +12,8 @@ nh os build . -H <Host>                       # for each host whose closure chan
 
 Then commit (Conventional Commits; the hooks check formatting and the message)
 and tell the user how to activate it: `./rebuild.sh` on the target host, or
-`./rebuild.sh <Host>`. `git push` runs `nix flake check`, which builds every
-host; expect it to take a while after an input update.
+`./rebuild.sh <Host>`. `git push` runs `nix flake check --no-build`, which
+evaluates every host and check but builds nothing.
 
 ## Set up the dev shell and hooks
 
