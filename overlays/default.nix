@@ -46,6 +46,24 @@ _final: prev: {
     '';
   });
 
+  # Bitwarden's native module picks memfd_secret to hold its in-memory key
+  # whenever the kernel offers it, and the kernel disables hibernation while
+  # any memfd_secret area exists, which breaks suspend-then-hibernate for as
+  # long as Bitwarden is logged in. keyctl keeps the key in the kernel keyring
+  # instead: still unreadable by other processes, but not hidden from the
+  # kernel itself (and so written to the hibernation image, like the rest of
+  # the app's memory). A wrapper rather than overrideAttrs avoids rebuilding
+  # Electron; the .desktop entry runs `bitwarden` through PATH, so it hits the
+  # wrapper too.
+  bitwarden-desktop = prev.symlinkJoin {
+    inherit (prev.bitwarden-desktop) pname version meta;
+    paths = [ prev.bitwarden-desktop ];
+    nativeBuildInputs = [ prev.makeWrapper ];
+    postBuild = ''
+      wrapProgram $out/bin/bitwarden --set SECURE_KEY_CONTAINER_BACKEND keyctl
+    '';
+  };
+
   # Canon no longer serves this tarball, and the package is unfree, so neither
   # cache.nixos.org nor tarballs.nixos.org has a copy. The Wayback Machine
   # copy unpacks to the tree nixpkgs pins (same hash), so only the URL differs.
