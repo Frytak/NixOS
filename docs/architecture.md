@@ -121,7 +121,9 @@ and is **off by default** (`modules.home.<name>.enable`). Users opt in from
 | `claude-code` | Claude Code with declarative `settings.json`, ntfy hook (`scripts/claude-ntfy.py`), per-tmux-session status hook (`scripts/claude-status.py`) |
 | `opencode` | opencode providers (remote + optional local Ollama), LSPs, MCP servers |
 | `ntfy-desktop` | subscribe to ntfy topics and show them as desktop notifications |
-| `rmpc` | rmpc music client, optional mpd + mpd-mpris |
+| `rmpc` | rmpc music client, optional mpd + mpd-mpris; MPD playlists live in `~/Music/.playlists` (synced); `extraGlobalKeybinds` for other modules |
+| `syncthing` | Syncthing over Tailscale only (no discovery/relays); device keys from sops, so device IDs are fixed in `users/frytak/default.nix` |
+| `listenbrainz` | `listenbrainz-mpd` scrobbler, `music-keep` (rmpc key `F`); with `discovery.download` (BBM only) a weekly timer runs `music-discover` |
 | `games` | Lutris, Bottles, protonup-ng; Proton compat-tools path for Steam |
 
 External home modules also available: `modules.home.frytak-nixvim` (from the
@@ -187,6 +189,8 @@ and are packaged by the module that uses them via `builtins.readFile`:
 | `claude-ntfy.py` | `modules/home/claude-code.nix` | Claude Code hook → ntfy |
 | `claude-status.py` | `modules/home/claude-code.nix` | Claude Code hook → `~/.local/state/claude-status/<session>.json` for tmux sessions named `Dave - …` (state, summary, pending background work; format in the script's docstring) |
 | `browser-music-mpris.py` | `modules/home/noctalia/default.nix` | MPRIS proxy showing only music from Firefox |
+| `music-discover.py` | `modules/home/listenbrainz.nix` | download a ListenBrainz recommendation playlist (yt-dlp) into `~/Music/Discover`, replacing the previous batch except tracks marked to keep |
+| `music-keep.sh` | `modules/home/listenbrainz.nix` | mark discovery tracks to keep at the next pull |
 | `resize-bbm-swap.sh` | not packaged | one-off, run from a live USB |
 
 ## Filesystem permissions on `/etc/nixos`

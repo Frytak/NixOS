@@ -24,6 +24,13 @@ Declared in `users/frytak/sops.nix` (home-manager, decrypted as frytak):
 | `ssh/id_ed25519_github` | written to `~/.ssh/id_ed25519_github` (mode 0600), used for github.com |
 | `github/nix-token` | template `nix-access-tokens.conf`, `!include`d by `~/.config/nix/nix.conf` to raise the GitHub API rate limit for flake fetches |
 
+Declared in home modules (also decrypted as frytak):
+
+| Key | Declared in | Used by |
+| --- | --- | --- |
+| `syncthing/<host>/cert`, `syncthing/<host>/key` (`bbm`, `pavilion`) | `modules/home/syncthing.nix` | the host's Syncthing key pair; the device IDs in `users/frytak/default.nix` are derived from these, so regenerating a pair means updating its ID there |
+| `listenbrainz/token` | `modules/home/listenbrainz.nix` | `listenbrainz-mpd` (scrobbling) and `music-discover` |
+
 Declared in `modules/system/hotspot.nix` (NixOS, decrypted with the host key;
 only on hosts with `modules.system.hotspot` enabled, i.e. Pavilion):
 

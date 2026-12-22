@@ -25,10 +25,13 @@ port is open to tailnet peers. On other interfaces only these are open:
 | Hotspot DHCP/DNS (Pavilion) | 67/udp, 53/udp+tcp on the Wi-Fi interface only | `modules/system/hotspot.nix` | NM's dnsmasq serves hotspot clients; nothing listens unless the hotspot is up |
 
 Listening on all interfaces but **not** opened in the firewall (reachable only
-via `tailscale0` or localhost): ntfy-sh (`:2586`).
+via `tailscale0` or localhost): ntfy-sh (`:2586`), Syncthing (`:22000`
+tcp+udp; discovery, relays and LAN announcements are off, peers are dialled at
+their tailnet names, see `modules/home/syncthing.nix`).
 
 Bound to localhost only: Ollama (`127.0.0.1:11434`), wayvnc on BBM
-(`localhost:5900`).
+(`localhost:5900`). The Syncthing web UI is a Unix socket in its 0700 state
+dir (`~/.local/state/syncthing/gui.sock`), so other local users cannot reach it.
 
 Rules:
 - Prefer reaching a service over Tailscale (already trusted) to opening a port.

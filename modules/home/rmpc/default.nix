@@ -20,12 +20,21 @@ in
       type = lib.types.str;
       default = "frytak";
     };
+
+    extraGlobalKeybinds = lib.mkOption {
+      type = lib.types.attrsOf lib.types.str;
+      default = { };
+      example = {
+        "F" = ''ExternalCommand(command: ["notify-send", "hi"])'';
+      };
+      description = "Extra entries for rmpc's global keybinds: key to RON action.";
+    };
   };
 
   config = lib.mkIf moduleConfig.enable {
     home.packages = with pkgs; [
       mpc
-      unstable.rmpc
+      rmpc
     ];
 
     services.mpd-mpris = lib.mkIf moduleConfig.enableMpdMpris {
@@ -34,8 +43,13 @@ in
 
     services.mpd = lib.mkIf moduleConfig.enableMpd {
       enable = true;
+      # .mpd holds per-host state (database, socket, queue) and must stay out
+      # of the Syncthing music folder; see modules/home/syncthing.nix.
       dataDir = "${config.home.homeDirectory}/Music/.mpd";
       musicDirectory = "${config.home.homeDirectory}/Music";
+      # Inside the music folder so Syncthing shares stored playlists between
+      # hosts; the leading dot keeps MPD's scan and phone media scanners out.
+      playlistDirectory = "${config.home.homeDirectory}/Music/.playlists";
       extraConfig = ''
         # Bind to a Unix socket for local, privileged client access
         bind_to_address "${config.home.homeDirectory}/Music/.mpd/socket"
@@ -60,6 +74,12 @@ in
       inherit (moduleConfig) theme;
       lyricsDirectory = "${config.home.homeDirectory}/Music";
       mpdSocket = "${config.home.homeDirectory}/Music/.mpd/socket";
+      # Joined with the indentation of the global keybinds block in the template.
+      extraGlobalKeybinds = lib.concatStringsSep "\n            " (
+        lib.mapAttrsToList (
+          key: action: "${builtins.toJSON key}: ${action},"
+        ) moduleConfig.extraGlobalKeybinds
+      );
     };
 
     home.file.".config/rmpc/themes/frytak.ron".source = ./themes/frytak.ron;

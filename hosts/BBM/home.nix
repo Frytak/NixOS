@@ -2,6 +2,9 @@
 _:
 
 {
+  # The discovery folder is synced; only one host may replace it.
+  modules.home.listenbrainz.discovery.download = true;
+
   # Remote desktop over VNC (reach it through an SSH tunnel; it only listens on localhost)
   services.wayvnc = {
     enable = true;

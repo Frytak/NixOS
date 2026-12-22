@@ -47,6 +47,7 @@
             ".":       VolumeUp,
             "~":       ShowHelp,
             "I":       ShowCurrentSongInfo,
+            @extraGlobalKeybinds@
         },
         navigation: {
             "k":         Up,
@@ -80,6 +81,7 @@
             "<Esc>":     Close,
             "K":         MoveUp,
             "D":         Delete,
+            "C":         JumpToCurrent(),
         },
         queue: {
             "D":       DeleteAll,
@@ -88,7 +90,6 @@
             "a":       AddToPlaylist,
             "d":       Delete,
             "i":       ShowInfo,
-            "C":       JumpToCurrent,
         },
     ),
     search: (

@@ -74,6 +74,26 @@ _final: prev: {
     };
   };
 
+  # 0.11.0 builds the list for "add album/artist to queue" from its client-side
+  # cache, so only songs already loaded by scrolling over them get added.
+  # 0.12.0 lets MPD resolve the album instead. Drop this once nixpkgs has
+  # rmpc >= 0.12.0.
+  rmpc = prev.rmpc.overrideAttrs (
+    finalAttrs: _: {
+      version = "0.12.0";
+      src = prev.fetchFromGitHub {
+        owner = "mierak";
+        repo = "rmpc";
+        rev = "v${finalAttrs.version}";
+        hash = "sha256-eH4aKqqavhcycRxNob6m/nroDH2b0YOTnewpVzdoFMw=";
+      };
+      cargoDeps = prev.rustPlatform.fetchCargoVendor {
+        inherit (finalAttrs) src;
+        hash = "sha256-uHI0N6MCIhzio3RkjtloNUSa9ycRPCIjMq04q7MN+jk=";
+      };
+    }
+  );
+
   # Packages from unstable
   unstable = import inputs.nixpkgs-unstable {
     system = prev.stdenv.hostPlatform.system;

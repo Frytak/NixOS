@@ -2,6 +2,7 @@
 # the host's profiles (osConfig.my.profiles.*) in the files imported below;
 # things tied to one specific machine live in hosts/<host>/home.nix.
 {
+  config,
   pkgs,
   inputs,
   osConfig,
@@ -175,6 +176,26 @@
       enable = true;
       enableMpd = true;
       enableMpdMpris = true;
+    };
+
+    # Downloading is enabled on BBM only (hosts/BBM/home.nix).
+    listenbrainz.enable = true;
+
+    syncthing = {
+      enable = true;
+      # Keys are tailnet (MagicDNS) names.
+      devices = {
+        bbm.id = "SGLCPHN-4ZHCGPM-6RODMYQ-EVLTN6A-7FS6XHX-FJDCZOQ-7XQONF6-O3QX4AJ";
+        pavilion.id = "WQVH6LZ-ODFAHZJ-FYOQ3X3-DV5D4UQ-YI5CNBH-5CG6H6O-MDFW65O-35BGQAY";
+        oppo-a98-5g.id = "WTZP6W6-ALK4TPS-RHFJYUE-BEQT7DJ-UO5ANOB-UFUK3LG-TXPPJLB-QJJ77AX";
+      };
+      folders.music = {
+        path = "${config.home.homeDirectory}/Music";
+        ignorePatterns = [
+          # MPD's per-host database, queue state and socket
+          "/.mpd"
+        ];
+      };
     };
 
     # System information tool
