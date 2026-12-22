@@ -185,9 +185,18 @@
       enable = true;
       # Keys are tailnet (MagicDNS) names.
       devices = {
-        bbm.id = "SGLCPHN-4ZHCGPM-6RODMYQ-EVLTN6A-7FS6XHX-FJDCZOQ-7XQONF6-O3QX4AJ";
-        pavilion.id = "WQVH6LZ-ODFAHZJ-FYOQ3X3-DV5D4UQ-YI5CNBH-5CG6H6O-MDFW65O-35BGQAY";
-        oppo-a98-5g.id = "WTZP6W6-ALK4TPS-RHFJYUE-BEQT7DJ-UO5ANOB-UFUK3LG-TXPPJLB-QJJ77AX";
+        bbm = {
+          id = "SGLCPHN-4ZHCGPM-6RODMYQ-EVLTN6A-7FS6XHX-FJDCZOQ-7XQONF6-O3QX4AJ";
+          glyph = "device-desktop";
+        };
+        pavilion = {
+          id = "WQVH6LZ-ODFAHZJ-FYOQ3X3-DV5D4UQ-YI5CNBH-5CG6H6O-MDFW65O-35BGQAY";
+          glyph = "device-laptop";
+        };
+        oppo-a98-5g = {
+          id = "WTZP6W6-ALK4TPS-RHFJYUE-BEQT7DJ-UO5ANOB-UFUK3LG-TXPPJLB-QJJ77AX";
+          glyph = "device-mobile";
+        };
       };
       folders.music = {
         path = "${config.home.homeDirectory}/Music";

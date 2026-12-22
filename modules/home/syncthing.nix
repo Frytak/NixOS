@@ -30,9 +30,17 @@ in
       '';
       type = lib.types.attrsOf (
         lib.types.submodule {
-          options.id = lib.mkOption {
-            type = lib.types.nullOr lib.types.str;
-            description = "Syncthing device ID.";
+          options = {
+            id = lib.mkOption {
+              type = lib.types.nullOr lib.types.str;
+              description = "Syncthing device ID.";
+            };
+            glyph = lib.mkOption {
+              type = lib.types.str;
+              default = "devices";
+              example = "device-laptop";
+              description = "Tabler glyph for the device in the Noctalia Syncthing panel.";
+            };
           };
         }
       );

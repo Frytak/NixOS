@@ -115,14 +115,14 @@ and is **off by default** (`modules.home.<name>.enable`). Users opt in from
 | --- | --- |
 | `alacritty`, `starship`, `git`, `ranger`, `hyfetch` | terminal tools and their config |
 | `displayManagers/wayland/hyprland` | Hyprland (Lua config), base keybinds; `extraConfig` is appended by users and hosts |
-| `noctalia` | Noctalia shell + `browser-music-mpris` proxy (`scripts/browser-music-mpris.py`); `appTheming` themes GTK (adw-gtk3) and Qt (qt5ct/qt6ct) apps and Hyprland window borders with Noctalia's wallpaper palette; with `modules.system.hotspot` enabled it adds the `frytak/hotspot` Control Center tile (`noctalia/plugins/hotspot`) |
+| `noctalia` | Noctalia shell + `browser-music-mpris` proxy (`scripts/browser-music-mpris.py`); `appTheming` themes GTK (adw-gtk3) and Qt (qt5ct/qt6ct) apps and Hyprland window borders with Noctalia's wallpaper palette; with `modules.system.hotspot` enabled it adds the `frytak/hotspot` Control Center tile (`noctalia/plugins/hotspot`); with `modules.home.syncthing` enabled it adds the `frytak/syncthing` bar widget + panel (`noctalia/plugins/syncthing`, data from `scripts/syncthing-status.py`) |
 | `firefox` | Firefox profile `frytak`, extensions from `firefox-addons` input |
 | `ssh` | client config with explicit defaults; `extraConfig` for host blocks |
 | `claude-code` | Claude Code with declarative `settings.json`, ntfy hook (`scripts/claude-ntfy.py`), per-tmux-session status hook (`scripts/claude-status.py`) |
 | `opencode` | opencode providers (remote + optional local Ollama), LSPs, MCP servers |
 | `ntfy-desktop` | subscribe to ntfy topics and show them as desktop notifications |
 | `rmpc` | rmpc music client, optional mpd + mpd-mpris; MPD playlists live in `~/Music/.playlists` (synced); `extraGlobalKeybinds` for other modules |
-| `syncthing` | Syncthing over Tailscale only (no discovery/relays); device keys from sops, so device IDs are fixed in `users/frytak/default.nix` |
+| `syncthing` | Syncthing over Tailscale only (no discovery/relays); device keys from sops, so device IDs (and panel glyphs) are fixed in `users/frytak/default.nix` |
 | `listenbrainz` | `listenbrainz-mpd` scrobbler, `music-keep` (rmpc key `F`); with `discovery.download` (BBM only) a weekly timer runs `music-discover` |
 | `games` | Lutris, Bottles, protonup-ng; Proton compat-tools path for Steam |
 
@@ -191,6 +191,7 @@ and are packaged by the module that uses them via `builtins.readFile`:
 | `browser-music-mpris.py` | `modules/home/noctalia/default.nix` | MPRIS proxy showing only music from Firefox |
 | `music-discover.py` | `modules/home/listenbrainz.nix` | download a ListenBrainz recommendation playlist (yt-dlp) into `~/Music/Discover`, replacing the previous batch except tracks marked to keep |
 | `music-keep.sh` | `modules/home/listenbrainz.nix` | mark discovery tracks to keep at the next pull |
+| `syncthing-status.py` | `modules/home/noctalia/default.nix` | Syncthing devices/folders as JSON over the GUI socket, for the `frytak/syncthing` Noctalia plugin |
 | `resize-bbm-swap.sh` | not packaged | one-off, run from a live USB |
 
 ## Filesystem permissions on `/etc/nixos`

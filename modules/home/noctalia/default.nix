@@ -17,14 +17,67 @@ let
   # Set by modules/system/hotspot.nix; the tile toggles that NM profile.
   hotspot = osConfig.modules.system.hotspot or { enable = false; };
 
+  # Set by modules/home/syncthing.nix; the plugin reads its GUI socket.
+  syncthing = config.modules.home.syncthing;
+
+  syncthingStatus =
+    pkgs.runCommand "syncthing-status"
+      {
+        nativeBuildInputs = [ pkgs.makeWrapper ];
+        script = pkgs.writers.writePython3 "syncthing-status" {
+          # E501: the JSON field lists read better unwrapped.
+          flakeIgnore = [ "E501" ];
+        } (builtins.readFile ../../../scripts/syncthing-status.py);
+      }
+      ''
+        makeWrapper $script $out/bin/syncthing-status \
+          --set SYNCTHING_GUI_SOCKET ${lib.escapeShellArg config.services.syncthing.guiAddress}
+      '';
+
+  # Our plugins, each copied with its @placeholders@ filled in.
+  plugins =
+    lib.optionalAttrs hotspot.enable {
+      hotspot = {
+        "plugin.toml" = ./plugins/hotspot/plugin.toml;
+        "shortcut.luau" = pkgs.replaceVars ./plugins/hotspot/shortcut.luau {
+          inherit (hotspot) profileName;
+        };
+      };
+    }
+    // lib.optionalAttrs syncthing.enable (
+      let
+        statusCommand = lib.getExe' syncthingStatus "syncthing-status";
+      in
+      {
+        syncthing = {
+          "plugin.toml" = ./plugins/syncthing/plugin.toml;
+          "format.luau" = ./plugins/syncthing/format.luau;
+          "widget.luau" = ./plugins/syncthing/widget.luau;
+          "service.luau" = pkgs.replaceVars ./plugins/syncthing/service.luau { inherit statusCommand; };
+          "panel.luau" = pkgs.replaceVars ./plugins/syncthing/panel.luau {
+            inherit statusCommand;
+            deviceGlyphs = builtins.toJSON (lib.mapAttrs (_: device: device.glyph) syncthing.devices);
+          };
+        };
+      }
+    );
+
   # A Noctalia "path" plugin source: one subdirectory per plugin.
-  pluginsDir = pkgs.runCommand "noctalia-plugins" { } ''
-    mkdir -p $out/hotspot
-    cp ${./plugins/hotspot/plugin.toml} $out/hotspot/plugin.toml
-    cp ${
-      pkgs.replaceVars ./plugins/hotspot/shortcut.luau { inherit (hotspot) profileName; }
-    } $out/hotspot/shortcut.luau
-  '';
+  pluginsDir = pkgs.runCommand "noctalia-plugins" { } (
+    lib.concatStrings (
+      lib.mapAttrsToList (
+        plugin: files:
+        ''
+          mkdir -p $out/${plugin}
+        ''
+        + lib.concatStrings (
+          lib.mapAttrsToList (name: source: ''
+            cp ${source} $out/${plugin}/${name}
+          '') files
+        )
+      ) plugins
+    )
+  );
 in
 
 {
@@ -86,9 +139,16 @@ in
                 "battery"
                 "bluetooth"
                 "network"
+              ]
+              ++ lib.optional syncthing.enable "syncthing"
+              ++ [
                 "control-center"
                 "session"
               ];
+            };
+
+            widget.syncthing = lib.mkIf syncthing.enable {
+              type = "frytak/syncthing:status";
             };
 
             location = {
@@ -272,31 +332,33 @@ in
         }
       ))
 
+      (lib.mkIf (plugins != { }) {
+        programs.noctalia.settings.plugins = {
+          # Listing any source replaces Noctalia's defaults, so the
+          # official and community catalogues are listed again.
+          source = [
+            {
+              name = "official";
+              kind = "git";
+              location = "https://github.com/noctalia-dev/official-plugins";
+            }
+            {
+              name = "community";
+              kind = "git";
+              location = "https://github.com/noctalia-dev/community-plugins";
+            }
+            {
+              name = "nixos";
+              kind = "path";
+              location = "${pluginsDir}";
+            }
+          ];
+          enabled = map (plugin: "frytak/${plugin}") (lib.attrNames plugins);
+        };
+      })
+
       (lib.mkIf hotspot.enable {
         programs.noctalia.settings = {
-          plugins = {
-            # Listing any source replaces Noctalia's defaults, so the
-            # official and community catalogues are listed again.
-            source = [
-              {
-                name = "official";
-                kind = "git";
-                location = "https://github.com/noctalia-dev/official-plugins";
-              }
-              {
-                name = "community";
-                kind = "git";
-                location = "https://github.com/noctalia-dev/community-plugins";
-              }
-              {
-                name = "nixos";
-                kind = "path";
-                location = "${pluginsDir}";
-              }
-            ];
-            enabled = [ "frytak/hotspot" ];
-          };
-
           # The Control Center shows at most 6 shortcuts. This is Noctalia's
           # default set with the hotspot tile in place of night light.
           control_center.shortcuts = map (type: { inherit type; }) [

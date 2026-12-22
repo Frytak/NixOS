@@ -1,0 +1,24 @@
+id = "frytak/syncthing"
+name = "Syncthing"
+version = "1.0.0"
+plugin_api = 43
+author = "frytak"
+description = "Bar widget and panel showing Syncthing devices and folder sync progress."
+icon = "cloud-check"
+
+[[service]]
+id = "poller"
+entry = "service.luau"
+
+[[widget]]
+id = "status"
+entry = "widget.luau"
+
+[[panel]]
+id = "panel"
+entry = "panel.luau"
+width = 380
+height = "content"
+max_height = 560
+placement = "attached"
+open_near_click = true
