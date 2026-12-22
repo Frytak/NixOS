@@ -196,6 +196,7 @@ a `git push`.
 | [docs/security.md](docs/security.md) | anything that touches network, ports, SSH, users, permissions |
 | [docs/secrets.md](docs/secrets.md) | adding, reading, or rotating a secret |
 | [docs/workflows.md](docs/workflows.md) | step-by-step recipes for common changes |
+| [docs/music.md](docs/music.md) | MPD/rmpc, ListenBrainz discovery, `Keep` workflow, `music-upgrade`, and music Syncthing |
 | [docs/local-models.md](docs/local-models.md) | Ollama and opencode models (partly outdated, see its banner) |
 
 Keep these docs true. If your change makes a statement in them wrong (a new
