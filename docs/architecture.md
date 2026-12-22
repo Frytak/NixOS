@@ -123,7 +123,7 @@ and is **off by default** (`modules.home.<name>.enable`). Users opt in from
 | `ntfy-desktop` | subscribe to ntfy topics and show them as desktop notifications |
 | `rmpc` | rmpc music client, optional mpd + mpd-mpris; MPD playlists live in `~/Music/.playlists` (synced); `extraGlobalKeybinds` for other modules |
 | `syncthing` | Syncthing over Tailscale only (no discovery/relays); device keys from sops, so device IDs (and panel glyphs) are fixed in `users/frytak/default.nix` |
-| `listenbrainz` | `listenbrainz-mpd` scrobbler, `music-keep` (rmpc key `F`); with `discovery.download` (BBM only) a weekly timer runs `music-discover` |
+| `listenbrainz` | `listenbrainz-mpd` scrobbler, `music-keep` (rmpc key `F`), `music-upgrade` (list/replace kept `[yt]` tracks); with `discovery.download` (BBM only) a weekly timer runs `music-discover` |
 | `games` | Lutris, Bottles, protonup-ng; Proton compat-tools path for Steam |
 
 External home modules also available: `modules.home.frytak-nixvim` (from the
@@ -189,8 +189,9 @@ and are packaged by the module that uses them via `builtins.readFile`:
 | `claude-ntfy.py` | `modules/home/claude-code.nix` | Claude Code hook → ntfy |
 | `claude-status.py` | `modules/home/claude-code.nix` | Claude Code hook → `~/.local/state/claude-status/<session>.json` for tmux sessions named `Dave - …` (state, summary, pending background work; format in the script's docstring) |
 | `browser-music-mpris.py` | `modules/home/noctalia/default.nix` | MPRIS proxy showing only music from Firefox |
-| `music-discover.py` | `modules/home/listenbrainz.nix` | download a ListenBrainz recommendation playlist (yt-dlp) into `~/Music/Discover`, replacing the previous batch except tracks marked to keep |
+| `music-discover.py` | `modules/home/listenbrainz.nix` | download a ListenBrainz recommendation playlist (yt-dlp, tagged `[yt]` in filename) into `~/Music/Discover`, replacing the previous batch except tracks marked to keep |
 | `music-keep.sh` | `modules/home/listenbrainz.nix` | mark discovery tracks to keep at the next pull |
+| `music-upgrade.sh` | `modules/home/listenbrainz.nix` | list kept `[yt]` tracks and swap them out when manually upgraded to lossless files |
 | `syncthing-status.py` | `modules/home/noctalia/default.nix` | Syncthing devices/folders as JSON over the GUI socket, for the `frytak/syncthing` Noctalia plugin |
 | `resize-bbm-swap.sh` | not packaged | one-off, run from a live USB |
 

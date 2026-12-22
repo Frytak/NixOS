@@ -41,6 +41,9 @@ UNSAFE_CHARS = re.compile(r'[\\/:*?"<>|\x00-\x1f]')
 # A recording longer than this is a mix or a full album upload, not a track.
 MAX_DURATION_S = 15 * 60
 AUDIO_SUFFIXES = {".opus", ".m4a", ".ogg", ".mp3", ".aac", ".flac"}
+# Appended to filenames (not tags, so ListenBrainz scrobbles stay clean)
+# to flag YouTube rips for manual lossless replacement via `music-upgrade`.
+YT_MARKER = " [yt]"
 
 
 def env_path(name: str) -> Path:
@@ -207,7 +210,9 @@ def main() -> int:
                     print(f"[{number}/{len(tracks)}] not found: {label}")
                     continue
                 tag(audio, track)
-                destination = unique_destination(staging, safe_name(label) + audio.suffix)
+                destination = unique_destination(
+                    staging, safe_name(label) + YT_MARKER + audio.suffix
+                )
                 audio.rename(destination)
                 downloaded.append(destination)
                 print(f"[{number}/{len(tracks)}] {label}")

@@ -17,7 +17,7 @@ let
   mpd = config.services.mpd;
   tokenFile = config.sops.secrets."listenbrainz/token".path;
 
-  # Shared by music-discover and music-keep; they must agree on the layout.
+  # Shared by music-discover, music-keep and music-upgrade; they must agree on the layout.
   layout = {
     MUSIC_DIR = mpd.musicDirectory;
     DISCOVER_SUBDIR = moduleConfig.discovery.directory;
@@ -34,6 +34,23 @@ let
           --prefix PATH : ${lib.makeBinPath [ pkgs.libnotify ]} \
           ${lib.concatStrings (lib.mapAttrsToList (k: v: "--set ${k} ${lib.escapeShellArg v} ") layout)} \
           --set KEEP_HOST ${lib.toLower osConfig.networking.hostName}
+      '';
+
+  musicUpgrade =
+    pkgs.runCommand "music-upgrade"
+      {
+        nativeBuildInputs = [ pkgs.makeWrapper ];
+        script = pkgs.writeShellScript "music-upgrade" (builtins.readFile ../../scripts/music-upgrade.sh);
+      }
+      ''
+        makeWrapper $script $out/bin/music-upgrade \
+          --prefix PATH : ${
+            lib.makeBinPath [
+              pkgs.coreutils
+              pkgs.findutils
+            ]
+          } \
+          ${lib.concatStrings (lib.mapAttrsToList (k: v: "--set ${k} ${lib.escapeShellArg v} ") layout)}
       '';
 
   musicDiscover =
@@ -59,7 +76,7 @@ in
 
 {
   options.modules.home.listenbrainz = {
-    enable = lib.mkEnableOption "ListenBrainz scrobbling for MPD and the `music-keep` command";
+    enable = lib.mkEnableOption "ListenBrainz scrobbling for MPD and the `music-keep`/`music-upgrade` commands";
 
     discovery = {
       download = lib.mkEnableOption ''
@@ -120,6 +137,7 @@ in
 
         home.packages = [
           musicKeep
+          musicUpgrade
           musicDiscover
         ];
 
