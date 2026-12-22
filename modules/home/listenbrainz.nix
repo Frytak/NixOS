@@ -8,7 +8,6 @@
   config,
   lib,
   pkgs,
-  osConfig,
   ...
 }:
 
@@ -16,11 +15,13 @@ let
   moduleConfig = config.modules.home.listenbrainz;
   mpd = config.services.mpd;
   tokenFile = config.sops.secrets."listenbrainz/token".path;
+  keepPlaylistFile = "${mpd.playlistDirectory}/${moduleConfig.discovery.keepPlaylistName}.m3u";
 
   # Shared by music-discover, music-keep and music-upgrade; they must agree on the layout.
   layout = {
     MUSIC_DIR = mpd.musicDirectory;
     DISCOVER_SUBDIR = moduleConfig.discovery.directory;
+    KEEP_SUBDIR = moduleConfig.discovery.keepDirectory;
   };
 
   musicKeep =
@@ -31,9 +32,15 @@ let
       }
       ''
         makeWrapper $script $out/bin/music-keep \
-          --prefix PATH : ${lib.makeBinPath [ pkgs.libnotify ]} \
+          --prefix PATH : ${
+            lib.makeBinPath [
+              pkgs.coreutils
+              pkgs.findutils
+              pkgs.libnotify
+            ]
+          } \
           ${lib.concatStrings (lib.mapAttrsToList (k: v: "--set ${k} ${lib.escapeShellArg v} ") layout)} \
-          --set KEEP_HOST ${lib.toLower osConfig.networking.hostName}
+          --set KEEP_PLAYLIST_FILE ${lib.escapeShellArg keepPlaylistFile}
       '';
 
   musicUpgrade =
@@ -50,7 +57,8 @@ let
               pkgs.findutils
             ]
           } \
-          ${lib.concatStrings (lib.mapAttrsToList (k: v: "--set ${k} ${lib.escapeShellArg v} ") layout)}
+          ${lib.concatStrings (lib.mapAttrsToList (k: v: "--set ${k} ${lib.escapeShellArg v} ") layout)} \
+          --set KEEP_PLAYLIST_FILE ${lib.escapeShellArg keepPlaylistFile}
       '';
 
   musicDiscover =
@@ -115,6 +123,18 @@ in
         default = "Discover";
         description = "MPD stored playlist listing the current batch.";
       };
+
+      keepDirectory = lib.mkOption {
+        type = lib.types.str;
+        default = "Keep";
+        description = "Folder inside the music directory holding tracks kept from discovery.";
+      };
+
+      keepPlaylistName = lib.mkOption {
+        type = lib.types.str;
+        default = "Keep";
+        description = "MPD stored playlist listing tracks in the keep directory.";
+      };
     };
   };
 
@@ -142,7 +162,7 @@ in
         ];
 
         modules.home.rmpc.extraGlobalKeybinds."F" =
-          ''ExternalCommand(command: ["${lib.getExe' musicKeep "music-keep"}"], description: "Keep the current discovery track")'';
+          ''ExternalCommand(command: ["${lib.getExe' musicKeep "music-keep"}"], description: "Toggle keeping the current discovery track")'';
       }
 
       (lib.mkIf moduleConfig.discovery.download {

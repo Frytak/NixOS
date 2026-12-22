@@ -2,19 +2,15 @@
 
 Fetches the newest playlist ListenBrainz generated for the token's user with
 the configured source patch (e.g. "weekly-exploration"), downloads each track
-from YouTube Music with yt-dlp, and replaces the previous batch in the
-discovery directory. Tracks listed in the keep files are moved into the
-library first, so they survive the swap.
+from YouTube Music with yt-dlp (marking filenames with ` [yt]`), and replaces
+the previous batch in the discovery directory. Tracks kept via `music-keep`
+already live in `$MUSIC_DIR/$KEEP_SUBDIR/` and are untouched by the swap.
 
 Layout (paths come from the environment, set by modules/home/listenbrainz.nix):
 
     $MUSIC_DIR/$DISCOVER_SUBDIR/        current batch (synced by Syncthing)
-    $MUSIC_DIR/$DISCOVER_SUBDIR/.keep-* filenames to keep, one per line,
-                                        written by `music-keep` (one per host)
     $PLAYLIST_FILE                      MPD stored playlist for the batch
     $STATE_DIR/playlist                 MBID of the last downloaded playlist
-    $STATE_DIR/previous/                the batch before the current one; a
-                                        keep that syncs in late is still found
 
 Nothing is wiped unless at least one new track was downloaded.
 
@@ -150,16 +146,6 @@ def tag(path: Path, track: dict) -> None:
     audio.save()
 
 
-def read_keeps(discover_dir: Path) -> tuple[set[str], list[Path]]:
-    names, files = set(), []
-    for keep_file in discover_dir.glob(".keep-*"):
-        files.append(keep_file)
-        for line in keep_file.read_text().splitlines():
-            if line.strip():
-                names.add(Path(line.strip()).name)
-    return names, files
-
-
 def unique_destination(directory: Path, name: str) -> Path:
     destination = directory / name
     stem, suffix = destination.stem, destination.suffix
@@ -221,28 +207,13 @@ def main() -> int:
             print("Nothing downloaded, keeping the previous batch", file=sys.stderr)
             return 1
 
-        # Keep what was marked, from this batch or the one before it.
-        discover_dir.mkdir(parents=True, exist_ok=True)
-        previous = state_dir / "previous"
-        keep_names, keep_files = read_keeps(discover_dir)
-        for name in keep_names:
-            for candidate in (discover_dir / name, previous / name):
-                if candidate.is_file():
-                    kept = unique_destination(music_dir, name)
-                    shutil.move(candidate, kept)
-                    print(f"Kept {kept.name}")
-                    break
-        for keep_file in keep_files:
-            keep_file.unlink()
-
         # Swap batches. The staging dir is in $STATE_DIR under $HOME, normally
         # the same filesystem as the library, so these moves are renames and
         # Syncthing never picks up a half-written file.
-        shutil.rmtree(previous, ignore_errors=True)
-        previous.mkdir()
+        discover_dir.mkdir(parents=True, exist_ok=True)
         for old in discover_dir.iterdir():
             if old.is_file():
-                shutil.move(old, previous / old.name)
+                old.unlink()
         names = []
         for new in downloaded:
             shutil.move(new, discover_dir / new.name)

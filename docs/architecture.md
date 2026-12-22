@@ -189,9 +189,9 @@ and are packaged by the module that uses them via `builtins.readFile`:
 | `claude-ntfy.py` | `modules/home/claude-code.nix` | Claude Code hook → ntfy |
 | `claude-status.py` | `modules/home/claude-code.nix` | Claude Code hook → `~/.local/state/claude-status/<session>.json` for tmux sessions named `Dave - …` (state, summary, pending background work; format in the script's docstring) |
 | `browser-music-mpris.py` | `modules/home/noctalia/default.nix` | MPRIS proxy showing only music from Firefox |
-| `music-discover.py` | `modules/home/listenbrainz.nix` | download a ListenBrainz recommendation playlist (yt-dlp, tagged `[yt]` in filename) into `~/Music/Discover`, replacing the previous batch except tracks marked to keep |
-| `music-keep.sh` | `modules/home/listenbrainz.nix` | mark discovery tracks to keep at the next pull |
-| `music-upgrade.sh` | `modules/home/listenbrainz.nix` | list kept `[yt]` tracks and swap them out when manually upgraded to lossless files |
+| `music-discover.py` | `modules/home/listenbrainz.nix` | download a ListenBrainz recommendation playlist (yt-dlp, tagged `[yt]` in filename) into `~/Music/Discover`, replacing the previous batch |
+| `music-keep.sh` | `modules/home/listenbrainz.nix` | toggle copying discovery tracks into `~/Music/Keep` (and update `Keep.m3u`) |
+| `music-upgrade.sh` | `modules/home/listenbrainz.nix` | list kept `[yt]` tracks and graduate them to `~/Music` when manually upgraded to lossless files |
 | `syncthing-status.py` | `modules/home/noctalia/default.nix` | Syncthing devices/folders as JSON over the GUI socket, for the `frytak/syncthing` Noctalia plugin |
 | `resize-bbm-swap.sh` | not packaged | one-off, run from a live USB |
 
